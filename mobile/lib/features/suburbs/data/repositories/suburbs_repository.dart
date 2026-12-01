@@ -11,9 +11,11 @@ class SuburbsRepository {
 
   Future<Result<List<Suburb>, Failure>> listSuburbs() async {
     try {
+      // Reference data is nationwide (~2.1k rows); fetch the whole set in one
+      // call so offline/client-side matching has it all, not just a page.
       final response = await _dio.get<List<dynamic>>(
         '/suburbs',
-        queryParameters: {'limit': 200},
+        queryParameters: {'limit': 3000},
       );
       final suburbs = response.data!
           .map((json) => Suburb.fromJson(json as Map<String, dynamic>))
