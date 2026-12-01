@@ -47,6 +47,11 @@ target-version = "py311"
 select = ["E", "F", "I", "B"]
 ignore = []
 
+[tool.ruff.lint.per-file-ignores]
+# Generated bulk seed data (one literal dict per Zimbabwean suburb), not
+# hand-written code -- line length doesn't carry the usual readability cost.
+"migrations/versions/f28b6c913d57_expand_suburbs_to_nationwide_coverage_.py" = ["E501"]
+
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [
     "fastapi.Depends",

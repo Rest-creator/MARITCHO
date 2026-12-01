@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.suburbs.domain.entities import Suburb
@@ -11,7 +11,13 @@ from app.shared_kernel.ports import SuburbLookupPort
 
 
 def _to_entity(model: SuburbModel) -> Suburb:
-    return Suburb(name=model.name, latitude=model.latitude, longitude=model.longitude)
+    return Suburb(
+        name=model.name,
+        latitude=model.latitude,
+        longitude=model.longitude,
+        city=model.city,
+        province=model.province,
+    )
 
 
 class SqlAlchemySuburbRepository(SuburbRepository, SuburbLookupPort):
@@ -23,10 +29,21 @@ class SqlAlchemySuburbRepository(SuburbRepository, SuburbLookupPort):
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
 
-    async def list(self, *, limit: int, offset: int) -> Sequence[Suburb]:
-        result = await self._db.execute(
-            select(SuburbModel).order_by(SuburbModel.name).limit(limit).offset(offset)
-        )
+    async def list(
+        self,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        city: str | None = None,
+    ) -> Sequence[Suburb]:
+        query = select(SuburbModel)
+        if search:
+            query = query.where(func.lower(SuburbModel.name).contains(search.lower()))
+        if city:
+            query = query.where(func.lower(SuburbModel.city) == city.lower())
+        query = query.order_by(SuburbModel.name).limit(limit).offset(offset)
+        result = await self._db.execute(query)
         return [_to_entity(model) for model in result.scalars().all()]
 
     async def exists(self, name: str) -> bool:

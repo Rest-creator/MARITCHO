@@ -11,5 +11,12 @@ class ListSuburbsUseCase:
     def __init__(self, suburbs: SuburbRepository) -> None:
         self._suburbs = suburbs
 
-    async def execute(self, *, limit: int, offset: int) -> Sequence[Suburb]:
-        return await self._suburbs.list(limit=limit, offset=offset)
+    async def execute(
+        self,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        city: str | None = None,
+    ) -> Sequence[Suburb]:
+        return await self._suburbs.list(limit=limit, offset=offset, search=search, city=city)

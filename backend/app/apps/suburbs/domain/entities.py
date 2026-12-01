@@ -7,3 +7,5 @@ class Suburb:
     name: str
     latitude: Decimal
     longitude: Decimal
+    city: str | None
+    province: str | None
