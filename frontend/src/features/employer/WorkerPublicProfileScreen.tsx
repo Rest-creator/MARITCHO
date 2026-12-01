@@ -89,7 +89,7 @@ export function WorkerPublicProfileScreen({ workerId, initialSuburb }: Props) {
             <div className="meta meta--secondary" style={{ fontSize: 13 }}>
               {worker.trades.map((trade) => tradeLabel(trade)).join(" · ") ||
                 tradeLabel(primaryTrade)}{" "}
-              · {worker.suburb ?? "Bulawayo"}
+              · {worker.suburb ?? "Zimbabwe"}
             </div>
           </div>
         </div>

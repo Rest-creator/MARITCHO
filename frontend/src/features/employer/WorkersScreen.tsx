@@ -384,7 +384,7 @@ export function WorkersScreen() {
                       )}
                     </div>
                     <div className="meta meta--secondary" style={{ marginTop: 2 }}>
-                      {gradeLabel(worker.grade)} · {worker.suburb ?? "Bulawayo"}
+                      {gradeLabel(worker.grade)} · {worker.suburb ?? "Zimbabwe"}
                       {worker.rating_average !== null && worker.rating_average !== undefined
                         ? ` · ★ ${worker.rating_average.toFixed(1)} (${worker.rating_count ?? 0})`
                         : ""}
