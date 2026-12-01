@@ -381,6 +381,8 @@ export const suburbSchema = z.object({
   name: z.string(),
   latitude: decimal,
   longitude: decimal,
+  city: z.string().nullable().optional(),
+  province: z.string().nullable().optional(),
 });
 
 export const workerWorkRecordSchema = z.object({
