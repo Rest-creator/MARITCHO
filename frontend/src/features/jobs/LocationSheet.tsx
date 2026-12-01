@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/components/ui/Icon";
@@ -7,10 +8,17 @@ import { Sheet } from "@/components/ui/Sheet";
 import {
   findNearestSuburb,
   matchSuburbs,
+  mergeSuburbCoords,
   mergeSuburbs,
   predictSuburb,
 } from "@/core/format/suburbs";
 import { useSuburbs } from "@/features/workers/hooks";
+
+// Leaflet touches `window` on import, so it can't render during SSR.
+const LocationMap = dynamic(
+  () => import("@/features/jobs/LocationMap").then((mod) => mod.LocationMap),
+  { ssr: false },
+);
 
 export interface JobLocation {
   suburb: string;
@@ -50,6 +58,13 @@ export function LocationSheet({ isOpen, value, onClose, onSave }: Props) {
   const hasExactMatch = allSuburbs.some(
     (item) => item.toLowerCase() === draft.suburb.trim().toLowerCase(),
   );
+  // Recenters the map toward a picked suburb's centroid even before an exact
+  // GPS pin is confirmed — purely a view hint, doesn't set `hasGpsPin`.
+  const previewCenter = hasExactMatch
+    ? (mergeSuburbCoords(suburbs.data).find(
+        (item) => item.name.toLowerCase() === draft.suburb.trim().toLowerCase(),
+      ) ?? null)
+    : null;
   const hasGpsPin =
     typeof draft.latitude === "number" &&
     Number.isFinite(draft.latitude) &&
@@ -63,6 +78,18 @@ export function LocationSheet({ isOpen, value, onClose, onSave }: Props) {
     setIsDropdownOpen(false);
     setActiveIndex(0);
     setLocationError(null);
+  }
+
+  function handlePickOnMap(latitude: number, longitude: number): void {
+    const lat = Math.round(latitude * 1_000_000) / 1_000_000;
+    const lon = Math.round(longitude * 1_000_000) / 1_000_000;
+    const nearest = findNearestSuburb(lat, lon, suburbs.data);
+    setDraft((current) => ({ ...current, suburb: nearest.suburb, latitude: lat, longitude: lon }));
+    setIsFiltering(false);
+    setIsDropdownOpen(false);
+    setActiveIndex(0);
+    setLocationError(null);
+    setLocationStatus(`Pin set · Nearest suburb: ${nearest.suburb} (${nearest.distanceKm} km)`);
   }
 
   function handleStartTypingSuburb(): void {
@@ -340,6 +367,13 @@ export function LocationSheet({ isOpen, value, onClose, onSave }: Props) {
             </ul>
           )}
         </div>
+        <LocationMap
+          latitude={typeof draft.latitude === "number" ? draft.latitude : null}
+          longitude={typeof draft.longitude === "number" ? draft.longitude : null}
+          previewCenter={previewCenter}
+          onPick={handlePickOnMap}
+        />
+        <p className="meta">Tap or drag the pin to set the exact spot.</p>
         {locationStatus && (
           <p className="meta text-emerald" role="status">
             {locationStatus}

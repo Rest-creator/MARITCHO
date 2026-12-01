@@ -1056,6 +1056,18 @@ option {
   letter-spacing: 0.02em;
 }
 
+.location-map {
+  height: 220px;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line-bold);
+}
+
+.location-map .leaflet-control-attribution {
+  font-size: 9px;
+}
+
 /* The 6-digit sign-in code: big, spaced digits that are easy to check. */
 .input--code {
   height: 60px;

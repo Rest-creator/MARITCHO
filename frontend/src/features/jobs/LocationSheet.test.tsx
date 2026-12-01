@@ -6,6 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@/core/query/keys";
 import { LocationSheet } from "@/features/jobs/LocationSheet";
 
+// Leaflet needs real browser layout/canvas APIs jsdom doesn't provide; these
+// tests cover LocationSheet's suburb logic, not the map's own rendering, so
+// stub it out rather than fighting jsdom. See LocationMap.test.tsx for
+// coverage of the map's own picking behavior (mocked at the leaflet level).
+vi.mock("@/features/jobs/LocationMap", () => ({
+  LocationMap: () => null,
+}));
+
 function renderSheet(onSave = vi.fn(), onClose = vi.fn()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
