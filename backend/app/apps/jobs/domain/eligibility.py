@@ -80,6 +80,25 @@ def inferred_specialist_trade(
     return trade, score
 
 
+def own_job_eligibility(
+    *, job_trade: TradeEnum, buyer_id: uuid.UUID, worker_id: uuid.UUID
+) -> JobEligibility | None:
+    """A buyer (in a dual-role account) can't offer on or be booked for
+    their own job — `worker_id`/`buyer_id` are the same person id for a
+    dual-role account, there's no separate worker-profile id. Returns
+    `None` when the job belongs to someone else, so callers can chain this
+    before the trade-matching check in `evaluate_job_eligibility`."""
+    if worker_id != buyer_id:
+        return None
+    return JobEligibility(
+        is_eligible=False,
+        required_trade=job_trade,
+        matched_by=None,
+        similarity_score=None,
+        reason="You posted this job, so you can't take it up yourself.",
+    )
+
+
 def evaluate_job_eligibility(
     *, job_trade: TradeEnum, problem_description: str, worker_skills: Iterable[TradeEnum]
 ) -> JobEligibility:

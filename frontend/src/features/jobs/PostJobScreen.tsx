@@ -292,6 +292,12 @@ function PostJobForm({
           ? ("THIS_WEEK" as const)
           : ("FLEXIBLE" as const);
     const resolvedLocation = resolveSuburbForJob(location.suburb, location.address, allSuburbs);
+    if (!resolvedLocation.isKnownSuburb) {
+      setFormError(
+        `We don't recognize "${location.suburb}" as a suburb. Pick one from the list, or use your current location.`,
+      );
+      return;
+    }
     updateProfile({ lastSuburb: location.suburb, lastAddress: location.address });
     const fullDescription = withTiming(
       describeWithSkill(effectiveSkill, description),

@@ -189,25 +189,37 @@ export function predictSuburb(
 /**
  * Resolves a picked or written-in suburb for `POST /jobs/request`:
  * - Known suburbs (case-insensitive) use their canonical name.
- * - Custom write-in suburbs fall back to the closest known suburb for the
- *   backend FK constraint while preserving the written-in suburb in `address`.
+ * - Custom write-in suburbs that closely resemble a known one (typo/prefix/
+ *   subsequence match — see `suburbMatchScore`) fall back to that closest
+ *   known suburb for the backend FK constraint, preserving the written-in
+ *   text in `address`.
+ * - Anything that doesn't resemble *any* known suburb is returned with
+ *   `isKnownSuburb: false` instead of being silently substituted. This used
+ *   to default to `availableSuburbs[0]` — whichever suburb sorted first —
+ *   which is why every unmatched write-in used to save as the same suburb
+ *   regardless of what was actually typed (alphabetically "Entumbane" back
+ *   when the known list was only the 6-suburb Bulawayo pilot set). Callers
+ *   must check `isKnownSuburb` and ask the person to pick a real suburb
+ *   instead of submitting silently-wrong location data.
  */
 export function resolveSuburbForJob(
   typedSuburb: string,
   address: string,
   availableSuburbs: readonly string[] = DEFAULT_SUBURBS,
-): { suburb: string; address: string } {
+): { suburb: string; address: string; isKnownSuburb: boolean } {
   const cleanSuburb = typedSuburb.trim();
   const cleanAddress = address.trim();
   const exact = availableSuburbs.find((item) => item.toLowerCase() === cleanSuburb.toLowerCase());
   if (exact !== undefined) {
-    return { suburb: exact, address: cleanAddress };
+    return { suburb: exact, address: cleanAddress, isKnownSuburb: true };
   }
-  const fallback =
-    predictSuburb(cleanSuburb, availableSuburbs) ?? availableSuburbs[0] ?? "Hillside";
+  const prediction = predictSuburb(cleanSuburb, availableSuburbs);
+  if (prediction === null) {
+    return { suburb: cleanSuburb, address: cleanAddress, isKnownSuburb: false };
+  }
   const combinedAddress =
     cleanSuburb !== "" && !cleanAddress.toLowerCase().includes(cleanSuburb.toLowerCase())
       ? `${cleanAddress}, ${cleanSuburb}`
       : cleanAddress;
-  return { suburb: fallback, address: combinedAddress };
+  return { suburb: prediction, address: combinedAddress, isKnownSuburb: true };
 }

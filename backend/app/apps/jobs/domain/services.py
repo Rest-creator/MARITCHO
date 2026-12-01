@@ -9,6 +9,7 @@ from app.apps.jobs.domain.eligibility import (
     JobEligibility,
     audit_eligibility_denial,
     evaluate_job_eligibility,
+    own_job_eligibility,
     trade_label,
     trades_worth_scanning,
 )
@@ -411,10 +412,14 @@ class ListOpenJobsForWorkerUseCase:
                 candidate_jobs.extend(await self._jobs.list_open_for_trade(trade))
         # Own trades always pass; catch-all jobs only when their description
         # clearly reads as one of this worker's trades (similarity search).
+        # A dual-role account never sees its own posted jobs in this feed —
+        # offering on it is blocked downstream anyway (own_job_eligibility),
+        # but surfacing it here would just be a dead end.
         candidate_jobs = [
             job
             for job in candidate_jobs
-            if evaluate_job_eligibility(
+            if job.buyer_id != worker_id
+            and evaluate_job_eligibility(
                 job_trade=job.trade,
                 problem_description=job.problem_description or "",
                 worker_skills=skills,
@@ -521,9 +526,9 @@ class SearchOpenJobsUseCase:
         )
         results: list[JobSearchResult] = []
         for job, sim in rows:
-            if (
-                worker_skills is not None
-                and not evaluate_job_eligibility(
+            if worker_skills is not None and (
+                job.buyer_id == worker_id
+                or not evaluate_job_eligibility(
                     job_trade=job.trade,
                     problem_description=job.problem_description or "",
                     worker_skills=worker_skills,
@@ -580,7 +585,9 @@ class CheckJobEligibilityUseCase:
         if job is None:
             raise NotFoundError("Job not found")
         skills = await self._worker_profiles.get_skills_for_worker(worker_id)
-        eligibility = evaluate_job_eligibility(
+        eligibility = own_job_eligibility(
+            job_trade=job.trade, buyer_id=job.buyer_id, worker_id=worker_id
+        ) or evaluate_job_eligibility(
             job_trade=job.trade,
             problem_description=job.problem_description or "",
             worker_skills=skills,
@@ -629,7 +636,9 @@ class SubmitJobOfferUseCase:
             raise ConflictError("Job is no longer open for offers")
 
         skills = await self._worker_profiles.get_skills_for_worker(worker_id)
-        eligibility = evaluate_job_eligibility(
+        eligibility = own_job_eligibility(
+            job_trade=job.trade, buyer_id=job.buyer_id, worker_id=worker_id
+        ) or evaluate_job_eligibility(
             job_trade=job.trade,
             problem_description=job.problem_description or "",
             worker_skills=skills,
@@ -696,6 +705,9 @@ class BookJobUseCase:
 
         if job.buyer_id != buyer_id:
             raise ForbiddenError("Not permitted to book this job")
+
+        if worker_id == buyer_id:
+            raise ValidationConflictError("You posted this job, so you can't take it up yourself.")
 
         if job.status != JobStatusEnum.MATCHED:
             raise ConflictError("Job must be MATCHED before it can be booked")

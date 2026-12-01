@@ -40,11 +40,24 @@ describe("suburb matching & autofill prediction", () => {
     expect(resolveSuburbForJob("hillside", "14 Harrow Rd")).toEqual({
       suburb: "Hillside",
       address: "14 Harrow Rd",
+      isKnownSuburb: true,
     });
 
-    const custom = resolveSuburbForJob("Burnside", "14 Harrow Rd");
-    expect(DEFAULT_SUBURBS).toContain(custom.suburb);
-    expect(custom.address).toBe("14 Harrow Rd, Burnside");
+    const custom = resolveSuburbForJob("Hilsyde", "14 Harrow Rd");
+    expect(custom.isKnownSuburb).toBe(true);
+    expect(custom.suburb).toBe("Hillside");
+    expect(custom.address).toBe("14 Harrow Rd, Hilsyde");
+  });
+
+  it("flags a suburb that doesn't resemble any known suburb instead of silently substituting one", () => {
+    // "Burnside" is a real suburb, just not one of the 6-suburb pilot set
+    // passed here — nothing in that small list resembles it closely enough
+    // to guess. This used to silently resolve to whichever suburb sorted
+    // first ("Entumbane"), regardless of what was actually typed.
+    const unresolved = resolveSuburbForJob("Burnside", "14 Harrow Rd");
+    expect(unresolved.isKnownSuburb).toBe(false);
+    expect(unresolved.suburb).toBe("Burnside");
+    expect(unresolved.suburb).not.toBe("Entumbane");
   });
 
   it("finds the nearest suburb from GPS coordinates", () => {

@@ -102,3 +102,47 @@ async def test_worker_in_hiring_mode_can_still_be_found_and_booked(client, buyer
     )
     assert booked.status_code == 200, booked.text
     assert booked.json()["worker_id"] == dual_id
+
+
+async def test_dual_role_account_cannot_offer_on_or_book_their_own_job(client):
+    dual = await _signup(client, "+263771234804", "WORKER")
+    await client.post("/workers/me/skills", json={"trade": "PLUMBING"}, headers=dual)
+    await client.post("/workers/me/service-areas", json={"suburb": "Hillside"}, headers=dual)
+    await client.patch("/users/me", json={"role": "BUYER"}, headers=dual)
+
+    job = await client.post(
+        "/jobs/request",
+        headers=dual,
+        json={
+            "trade": "PLUMBING",
+            "suburb": "Hillside",
+            "address": "3 Main St",
+            "problem_description": "Burst geyser pipe in the bathroom",
+        },
+    )
+    assert job.status_code == 201, job.text
+    job_id = job.json()["id"]
+
+    # Shouldn't show up in their own "jobs I could offer on" feed.
+    open_jobs = await client.get("/jobs/open", headers=dual)
+    assert open_jobs.status_code == 200
+    assert job_id not in {item["job_id"] for item in open_jobs.json()}
+
+    eligibility = await client.get(f"/jobs/{job_id}/eligibility", headers=dual)
+    assert eligibility.status_code == 200
+    assert eligibility.json()["is_eligible"] is False
+
+    offer = await client.post(
+        f"/jobs/{job_id}/offers",
+        json={"quoted_amount": "25.00", "availability_note": None},
+        headers=dual,
+    )
+    assert offer.status_code == 422, offer.text
+
+    await client.get(f"/jobs/{job_id}/matches", headers=dual)
+    booked = await client.post(
+        f"/jobs/{job_id}/book",
+        json={"worker_id": (await _me(client, dual))["id"], "deposit_amount": "20.00"},
+        headers=dual,
+    )
+    assert booked.status_code == 422, booked.text
