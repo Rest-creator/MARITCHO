@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/screen_shell.dart';
 import '../../../suburbs/data/models/suburb.dart';
 import '../../../suburbs/data/repositories/suburbs_repository.dart';
+import '../../../suburbs/presentation/widgets/suburb_search_field.dart';
 import '../../data/repositories/workers_repository.dart';
 import '../cubit/worker_skills_cubit.dart';
 import '../cubit/worker_skills_state.dart';
@@ -430,97 +431,22 @@ class _WorkerSkillsPageState extends State<WorkerSkillsPage> {
                               ),
                             ),
                             const Divider(color: AppTheme.line, height: 24),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'From',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.textSecondary,
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: isSubmitting
-                                      ? null
-                                      : () {
-                                          if (suburbs.isNotEmpty) {
-                                            setState(
-                                              () =>
-                                                  _suburb = suburbs.first.name,
-                                            );
-                                            AppNotification.show(
-                                              context,
-                                              message:
-                                                  'Set nearest suburb to ${suburbs.first.name}',
-                                              type: NotificationType.info,
-                                            );
-                                          }
-                                        },
-                                  icon: const Icon(
-                                    Icons.my_location,
-                                    size: 14,
-                                    color: AppTheme.cyanAccent,
-                                  ),
-                                  label: const Text(
-                                    'Use my location',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: AppTheme.cyanAccent,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            const Text(
+                              'From',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textSecondary,
+                              ),
                             ),
                             const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
+                            SuburbSearchField(
+                              suburbs: suburbs,
                               initialValue: _suburb,
-                              dropdownColor: AppTheme.colorBgRaised,
-                              decoration: InputDecoration(
-                                hintText: suburbs.isEmpty
-                                    ? 'Loading suburbs...'
-                                    : 'Choose your suburb',
-                                hintStyle: const TextStyle(
-                                  color: AppTheme.textMuted,
-                                ),
-                                filled: true,
-                                fillColor: AppTheme.glass,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.line,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.line,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.cyanAccent,
-                                  ),
-                                ),
-                              ),
-                              items: suburbs
-                                  .map(
-                                    (s) => DropdownMenuItem(
-                                      value: s.name,
-                                      child: Text(
-                                        s.name,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: isSubmitting
-                                  ? null
-                                  : (val) => setState(() => _suburb = val),
+                              hintText: 'Choose your suburb',
+                              enabled: !isSubmitting,
+                              onSelected: (value) =>
+                                  setState(() => _suburb = value),
                             ),
                           ],
                         ),

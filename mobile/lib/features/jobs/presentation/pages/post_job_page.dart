@@ -8,6 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/screen_shell.dart';
 import '../../../suburbs/data/models/suburb.dart';
 import '../../../suburbs/data/repositories/suburbs_repository.dart';
+import '../../../suburbs/presentation/widgets/location_picker.dart';
 import '../../data/repositories/jobs_repository.dart';
 import '../cubit/post_job_cubit.dart';
 import '../cubit/post_job_state.dart';
@@ -53,6 +54,8 @@ class _PostJobPageState extends State<PostJobPage> {
 
   String? _trade;
   String? _suburb;
+  double? _latitude;
+  double? _longitude;
   _PricingMode _pricingMode = _PricingMode.negotiable;
   _TimingOption _timing = _TimingOption.today;
 
@@ -118,6 +121,8 @@ class _PostJobPageState extends State<PostJobPage> {
       address: address,
       problemDescription: fullDescription,
       budgetAmount: budgetAmount,
+      latitude: _latitude,
+      longitude: _longitude,
     );
   }
 
@@ -328,96 +333,26 @@ class _PostJobPageState extends State<PostJobPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text(
-                                  'Job Location',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: isSubmitting || suburbs.isEmpty
-                                      ? null
-                                      : () {
-                                          setState(
-                                            () => _suburb = suburbs.first.name,
-                                          );
-                                          AppNotification.show(
-                                            context,
-                                            message:
-                                                'Selected ${suburbs.first.name}',
-                                            type: NotificationType.info,
-                                          );
-                                        },
-                                  icon: const Icon(
-                                    Icons.my_location,
-                                    size: 14,
-                                    color: AppTheme.cyanAccent,
-                                  ),
-                                  label: const Text(
-                                    'Use current',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: AppTheme.cyanAccent,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            const Text(
+                              'Job Location',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                             ),
                             const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              initialValue: _suburb,
-                              dropdownColor: AppTheme.colorBgRaised,
-                              decoration: InputDecoration(
-                                hintText: suburbs.isEmpty
-                                    ? 'Loading suburbs...'
-                                    : 'Choose suburb',
-                                hintStyle: const TextStyle(
-                                  color: AppTheme.textMuted,
-                                ),
-                                filled: true,
-                                fillColor: AppTheme.colorBgRaised.withValues(
-                                  alpha: 0.5,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.line,
-                                  ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.line,
-                                  ),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppTheme.cyanAccent,
-                                  ),
-                                ),
+                            IgnorePointer(
+                              ignoring: isSubmitting,
+                              child: LocationPicker(
+                                suburbs: suburbs,
+                                initialSuburb: _suburb,
+                                onChanged: (location) => setState(() {
+                                  _suburb = location.suburb;
+                                  _latitude = location.latitude;
+                                  _longitude = location.longitude;
+                                }),
                               ),
-                              items: suburbs
-                                  .map(
-                                    (s) => DropdownMenuItem(
-                                      value: s.name,
-                                      child: Text(
-                                        s.name,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: isSubmitting
-                                  ? null
-                                  : (val) => setState(() => _suburb = val),
                             ),
                             const SizedBox(height: 12),
                             TextField(

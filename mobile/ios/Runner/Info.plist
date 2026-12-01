@@ -6,6 +6,8 @@
 	<string>Take photos of the job to show the client what you found and what you did.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos of the job to show the client.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Use your current location to find the nearest suburb when posting a job or setting where you work.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

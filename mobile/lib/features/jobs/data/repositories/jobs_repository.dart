@@ -22,6 +22,8 @@ class JobsRepository {
     required String address,
     required String problemDescription,
     double? budgetAmount,
+    double? latitude,
+    double? longitude,
   }) {
     return _call(() async {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -32,6 +34,8 @@ class JobsRepository {
           'address': address,
           'problem_description': problemDescription,
           'budget_amount': ?budgetAmount,
+          'latitude': ?latitude,
+          'longitude': ?longitude,
         },
       );
       return Job.fromJson(response.data!);

@@ -126,6 +126,8 @@ class _FakeJobsRepository extends JobsRepository {
     required String address,
     required String problemDescription,
     double? budgetAmount,
+    double? latitude,
+    double? longitude,
   }) async => createJobResult;
 
   @override

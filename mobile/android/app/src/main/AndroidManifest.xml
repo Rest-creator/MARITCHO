@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Flutter only adds this to debug/profile builds; release needs it to reach the backend. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- "Use my location" on the job/service-area location picker (APP-xxx). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="Maritcho"
         android:name="${applicationName}"

@@ -44,6 +44,11 @@ dependencies:
   image_picker: ^1.2.3
   path: ^1.9.1
   sqflite_common_ffi: ^2.4.7
+  # inDrive-style location picker (ADR-013): free OpenStreetMap tiles, no API
+  # key/billing, same reasoning as web's Leaflet choice.
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:

@@ -14,6 +14,8 @@ class PostJobCubit extends Cubit<PostJobState> {
     required String address,
     required String problemDescription,
     double? budgetAmount,
+    double? latitude,
+    double? longitude,
   }) async {
     emit(PostJobSubmitting());
 
@@ -23,6 +25,8 @@ class PostJobCubit extends Cubit<PostJobState> {
       address: address,
       problemDescription: problemDescription,
       budgetAmount: budgetAmount,
+      latitude: latitude,
+      longitude: longitude,
     );
 
     result.fold(
