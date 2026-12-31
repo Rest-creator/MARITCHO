@@ -1,12 +1,16 @@
 import uuid
 from collections.abc import Collection
-from datetime import UTC, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import ColumnElement, and_, case, exists, func, or_, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.accounts.domain.entities import Person
-from app.apps.accounts.infrastructure.models import PersonModel, person_can_act_as
+from app.apps.accounts.infrastructure.models import (
+    ActivityDayModel,
+    PersonModel,
+    person_can_act_as,
+)
 from app.apps.accounts.infrastructure.repositories import person_from_model
 from app.apps.admin.domain.entities import (
     AccountActionEnum,
@@ -24,6 +28,7 @@ from app.apps.admin.domain.entities import (
     UserSummary,
     UserTotals,
     UserTypeFilter,
+    Visits,
     WaitingWork,
     WorkerActivity,
 )
@@ -35,10 +40,9 @@ from app.apps.messaging.infrastructure.models import MessageModel
 from app.apps.reviews.infrastructure.models import ReviewModel
 from app.apps.reviews.infrastructure.repositories import worker_rating_stats
 from app.apps.workers.infrastructure.models import SkillModel, StandingModel, WorkerVettingModel
+from app.shared_kernel.clock import LOCAL_TZ, local_date
 from app.shared_kernel.enums import RoleEnum, VerificationStatusEnum
 
-# Zimbabwe is UTC+2 all year. "Today" on the dashboard is the local day.
-_LOCAL_TZ = timezone(timedelta(hours=2))
 _LOCAL_TZ_NAME = "Africa/Harare"
 
 _TOP_WORKERS = 10
@@ -82,9 +86,9 @@ class SqlAlchemyAdminReportRepository(AdminReportRepository):
         self._db = db
 
     async def analytics(self, *, days: int, now: datetime) -> Analytics:
-        today = now.astimezone(_LOCAL_TZ).date()
+        today = local_date(now)
         first_day = today - timedelta(days=days - 1)
-        start = datetime.combine(first_day, time.min, tzinfo=_LOCAL_TZ).astimezone(UTC)
+        start = datetime.combine(first_day, time.min, tzinfo=LOCAL_TZ).astimezone(UTC)
         previous_start = start - timedelta(days=days)
 
         totals = (
@@ -196,6 +200,7 @@ class SqlAlchemyAdminReportRepository(AdminReportRepository):
             signups_previous=totals[6],
             signups_by_day=signups_by_day,
             active_people=active_people or 0,
+            visits=await self._visits(first_day, today),
             jobs=JobFunnel(
                 posted=funnel[0],
                 got_offer=funnel[1],
@@ -227,6 +232,41 @@ class SqlAlchemyAdminReportRepository(AdminReportRepository):
                 if worker_id is not None
             ],
             waiting=await self._waiting(),
+        )
+
+    async def _visits(self, first_day: date, today: date) -> Visits:
+        since = await self._db.scalar(select(func.min(ActivityDayModel.day)))
+        in_period = and_(ActivityDayModel.day.between(first_day, today), ~_IS_STAFF)
+        totals = (
+            await self._db.execute(
+                select(
+                    func.count(ActivityDayModel.person_id.distinct()),
+                    func.coalesce(func.sum(ActivityDayModel.logins), 0),
+                )
+                .join(PersonModel, PersonModel.id == ActivityDayModel.person_id)
+                .where(in_period)
+            )
+        ).one()
+        rows = await self._db.execute(
+            select(ActivityDayModel.day, func.count())
+            .join(PersonModel, PersonModel.id == ActivityDayModel.person_id)
+            .where(in_period)
+            .group_by(ActivityDayModel.day)
+        )
+        per_day = {day: int(count) for day, count in rows.all()}
+        return Visits(
+            since=since,
+            people=totals[0],
+            logins=totals[1],
+            # Days before counting began are left out, not shown as zero.
+            by_day=[
+                DailyCount(day=day, count=per_day.get(day, 0))
+                for day in (
+                    first_day + timedelta(days=index)
+                    for index in range((today - first_day).days + 1)
+                )
+                if since is not None and day >= since
+            ],
         )
 
     async def _waiting(self) -> WaitingWork:
@@ -354,6 +394,14 @@ class SqlAlchemyAdminReportRepository(AdminReportRepository):
         trades = await self._db.scalars(
             select(SkillModel.trade).where(SkillModel.worker_id == user_id).order_by(SkillModel.id)
         )
+        activity = (
+            await self._db.execute(
+                select(
+                    func.max(ActivityDayModel.day),
+                    func.coalesce(func.sum(ActivityDayModel.logins), 0),
+                ).where(ActivityDayModel.person_id == user_id)
+            )
+        ).one()
         standing = await self._db.get(StandingModel, user_id)
         vetting = await self._db.get(WorkerVettingModel, user_id)
         ratings = await worker_rating_stats(self._db, [user_id], now)
@@ -384,6 +432,8 @@ class SqlAlchemyAdminReportRepository(AdminReportRepository):
             jobs_completed_as_client=counts[1],
             active_jobs=counts[2],
             disputes=counts[3],
+            last_visit_on=activity[0],
+            logins=activity[1],
             recent_jobs=[
                 UserJob(
                     job_id=job.id,

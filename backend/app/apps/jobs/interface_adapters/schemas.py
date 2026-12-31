@@ -221,6 +221,39 @@ class DisputeOut(BaseModel):
     responded_at: datetime | None
 
 
+class OpenDisputeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    job_id: uuid.UUID
+    trade: TradeEnum
+    suburb: str
+    reason: str
+    created_at: datetime | None
+    quote_amount: Decimal | None
+    currency: CurrencyEnum | None
+    client_id: uuid.UUID
+    client_name: str | None
+    client_phone: str
+    worker_id: uuid.UUID
+    worker_name: str | None
+    worker_phone: str
+
+
+class DisputeCloseCreate(BaseModel):
+    """What was agreed with both people, for staff to look back on."""
+
+    note: str = Field(min_length=3, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str) -> str:
+        cleaned = strip_tags(value).strip()
+        if len(cleaned) < 3:
+            raise ValueError("Say what was agreed, in a few words")
+        return cleaned
+
+
 class LedgerEntryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

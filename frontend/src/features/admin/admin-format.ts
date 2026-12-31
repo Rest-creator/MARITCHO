@@ -13,6 +13,11 @@ export function formatFullDate(iso: string): string {
   return DATE.format(new Date(iso));
 }
 
+/** Today in Zimbabwe (UTC+2 all year) as YYYY-MM-DD, for date inputs. */
+export function localToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export function plural(value: number, one: string, many: string = `${one}s`): string {
   return `${formatCount(value)} ${value === 1 ? one : many}`;
 }

@@ -6,7 +6,13 @@ import { axisTop, formatCount, plural } from "@/features/admin/admin-format";
 import type { Analytics } from "@/features/admin/api";
 
 type Day = Analytics["signups_by_day"][number];
-type Props = { days: readonly Day[] };
+type Props = {
+  days: readonly Day[];
+  /** What is counted, e.g. "Sign-ups". */
+  label: string;
+  /** One and many, e.g. ["sign-up", "sign-ups"]. */
+  unit: readonly [string, string];
+};
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -20,8 +26,8 @@ function dayLabel(day: string): string {
   return DAY_FORMAT.format(new Date(`${day}T00:00:00Z`));
 }
 
-/** Sign-ups per day. Hover, tap or use the arrow keys to read a day. */
-export function SignupsChart({ days }: Props) {
+/** One count per day. Hover, tap or use the arrow keys to read a day. */
+export function DailyChart({ days, label, unit }: Props) {
   const [active, setActive] = useState<number | null>(null);
   const top = axisTop(Math.max(0, ...days.map((day) => day.count)));
   const first = days[0];
@@ -45,7 +51,7 @@ export function SignupsChart({ days }: Props) {
       <div className="meta day-chart__readout" aria-live="polite">
         {shown ? (
           <>
-            <strong>{plural(shown.count, "sign-up")}</strong> · {dayLabel(shown.day)}
+            <strong>{plural(shown.count, ...unit)}</strong> · {dayLabel(shown.day)}
           </>
         ) : (
           "Tap a bar to see the day"
@@ -61,7 +67,7 @@ export function SignupsChart({ days }: Props) {
           className="day-chart__plot"
           role="group"
           tabIndex={0}
-          aria-label="Sign-ups per day. Use the left and right arrow keys."
+          aria-label={`${label} per day. Use the left and right arrow keys.`}
           onKeyDown={handleKeyDown}
           onPointerLeave={() => setActive(null)}
           onBlur={() => setActive(null)}
@@ -94,7 +100,7 @@ export function SignupsChart({ days }: Props) {
           <thead>
             <tr>
               <th scope="col">Day</th>
-              <th scope="col">Sign-ups</th>
+              <th scope="col">{label}</th>
             </tr>
           </thead>
           <tbody>

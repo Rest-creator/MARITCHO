@@ -37,6 +37,8 @@ function UserDetails({ user }: { user: AdminUserDetail }) {
     ["Phone", summary.phone],
     ["Suburb", summary.home_suburb ?? "Not set"],
     ["Joined", summary.created_at ? formatFullDate(summary.created_at) : "Unknown"],
+    ["Last opened", user.last_visit_on ? formatFullDate(user.last_visit_on) : "Not recorded yet"],
+    ["Log-ins", formatCount(user.logins)],
     ["Jobs posted", formatCount(summary.jobs_posted)],
     ["Posted jobs finished", formatCount(user.jobs_completed_as_client)],
     ...(isWorker

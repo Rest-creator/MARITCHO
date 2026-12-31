@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import exists, or_, select
+from sqlalchemy import Exists, exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -122,16 +122,20 @@ def _response(model: MediaFileModel) -> dict[str, object]:
     }
 
 
-async def _is_shared_work_photo(db: AsyncSession, media_id: uuid.UUID) -> bool:
-    """Evidence of completed work is for clients to see, unless the same file
-    is also an identity document (ADR-010: owner and OPS only)."""
+def _identity_document(media_id: uuid.UUID) -> Exists:
     url = f"/media/{media_id}"
-    identity_document = exists().where(
+    return exists().where(
         or_(
             WorkerVettingModel.id_photo_url == url,
             WorkerVettingModel.police_clearance_url == url,
         )
     )
+
+
+async def _is_shared_work_photo(db: AsyncSession, media_id: uuid.UUID) -> bool:
+    """Evidence of completed work is for clients to see, unless the same file
+    is also an identity document (ADR-010: owner and OPS only)."""
+    identity_document = _identity_document(media_id)
     return bool(
         await db.scalar(
             select(
@@ -156,4 +160,10 @@ async def download_media(
     path = (MEDIA_ROOT / model.storage_name).resolve()
     if MEDIA_ROOT not in path.parents or not path.is_file():
         raise HTTPException(status_code=404, detail="Media not found")
-    return FileResponse(path, media_type=model.content_type)
+    headers: dict[str, str] = {}
+    if model.owner_id != current_user.id and await db.scalar(
+        select(_identity_document(media_id))
+    ):
+        # Staff look at someone's ID without a copy staying on their device.
+        headers["Cache-Control"] = "no-store"
+    return FileResponse(path, media_type=model.content_type, headers=headers)

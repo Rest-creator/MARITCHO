@@ -68,6 +68,13 @@ class WaitingWorkOut(_Out):
     open_disputes: int
 
 
+class VisitsOut(_Out):
+    since: date | None
+    people: int
+    logins: int
+    by_day: list[DailyCountOut]
+
+
 class AnalyticsOut(_Out):
     days: int
     users: UserTotalsOut
@@ -75,6 +82,7 @@ class AnalyticsOut(_Out):
     signups_previous: int
     signups_by_day: list[DailyCountOut]
     active_people: int
+    visits: VisitsOut
     jobs: JobFunnelOut
     jobs_posted_previous: int
     completed_value: list[MoneyTotalOut]
@@ -130,6 +138,8 @@ class AdminUserDetailOut(_Out):
     jobs_completed_as_client: int
     disputes: int
     active_jobs: int
+    last_visit_on: date | None
+    logins: int
     recent_jobs: list[AdminUserJobOut]
     actions: list[AccountActionOut]
 

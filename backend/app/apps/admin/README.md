@@ -2,6 +2,8 @@
 
 ## Overview
 The company's side of Maritcho (ADR-014): analytics, people, and freezing accounts.
+Deciding on ID papers, reported reviews and disputes lives in the `workers`, `reviews`
+and `jobs` apps (`/ops/vetting`, `/ops/reviews`, `/ops/disputes`).
 `OPS` only. It reads other apps' tables for reporting and writes only
 `persons.frozen_at` and `account_actions`.
 

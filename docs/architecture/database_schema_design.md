@@ -12,6 +12,7 @@ erDiagram
     PERSONS ||--o| WORKER_VETTING : "submits ID for"
     PERSONS ||--o{ WORKER_REFERENCES : submits
     PERSONS ||--o{ WORKER_WORK_PHOTOS : shows
+    PERSONS ||--o{ ACTIVITY_DAYS : "used Maritcho on"
     PERSONS ||--o{ ACCOUNT_ACTIONS : "frozen or unfrozen (person_id)"
     PERSONS ||--o{ WORKER_VOUCHES : "is vouched for (worker_id)"
     PERSONS ||--o{ WORKER_VOUCHES : "vouches for others (voucher_id)"
@@ -729,3 +730,11 @@ dimensions, so stored `vector(64)` embeddings stay valid.
 `PERSONS.frozen_at` (nullable) is set while staff have frozen an account.
 `ACCOUNT_ACTIONS` (`id`, `person_id`, `actor_id`, `action` `FREEZE`/`UNFREEZE`,
 `reason`, `created_at`) is the append-only history of who did it and why.
+
+## 22. Visits and staff-closed disputes (ADR-014, `WEB-028`)
+
+`ACTIVITY_DAYS` (`person_id` + `day` primary key, `logins`) has one row per person per
+Zimbabwean day they used Maritcho signed in.
+
+`DISPUTES` gains `closed_by_id`, `closed_at` and `staff_note` (all nullable), set when
+staff close a dispute the worker hasn't answered. `worker_response` stays empty.

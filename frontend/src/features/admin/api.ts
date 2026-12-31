@@ -7,6 +7,7 @@ import {
   gradeSchema,
   jobStatusSchema,
   normalizeIsoDate,
+  reviewDirectionSchema,
   roleSchema,
   tradeSchema,
 } from "@/core/api/schemas";
@@ -32,6 +33,12 @@ export const analyticsSchema = z.object({
   signups_previous: count,
   signups_by_day: z.array(z.object({ day: z.string(), count })),
   active_people: count,
+  visits: z.object({
+    since: z.string().nullable(),
+    people: count,
+    logins: count,
+    by_day: z.array(z.object({ day: z.string(), count })),
+  }),
   jobs: z.object({
     posted: count,
     got_offer: count,
@@ -87,6 +94,8 @@ export const adminUserDetailSchema = z.object({
   jobs_completed_as_client: count,
   disputes: count,
   active_jobs: count,
+  last_visit_on: z.string().nullable(),
+  logins: count,
   recent_jobs: z.array(
     z.object({
       job_id: z.string(),
@@ -108,6 +117,50 @@ export const adminUserDetailSchema = z.object({
   ),
 });
 
+export const pendingDocumentSchema = z.object({
+  worker_id: z.string(),
+  worker_name: z.string().nullable(),
+  worker_phone: z.string(),
+  document: z.enum(["ID", "POLICE_CLEARANCE"]),
+  photo_url: z.string(),
+  submitted_at: isoDate.nullable(),
+  id_status: reviewStatus,
+  id_verified_name: z.string().nullable(),
+});
+
+export const reportedReviewSchema = z.object({
+  review_id: z.string(),
+  job_id: z.string(),
+  direction: reviewDirectionSchema,
+  rating: count,
+  comment: z.string().nullable(),
+  reply: z.string().nullable(),
+  report_reason: z.string().nullable(),
+  reported_at: isoDate.nullable(),
+  subject_name: z.string().nullable(),
+  author_name: z.string().nullable(),
+});
+
+export const openDisputeSchema = z.object({
+  id: z.string(),
+  job_id: z.string(),
+  trade: tradeSchema,
+  suburb: z.string(),
+  reason: z.string(),
+  created_at: isoDate.nullable(),
+  quote_amount: z.coerce.number().nullable(),
+  currency: currencySchema.nullable(),
+  client_id: z.string(),
+  client_name: z.string().nullable(),
+  client_phone: z.string(),
+  worker_id: z.string(),
+  worker_name: z.string().nullable(),
+  worker_phone: z.string(),
+});
+
+export type PendingDocument = z.output<typeof pendingDocumentSchema>;
+export type ReportedReview = z.output<typeof reportedReviewSchema>;
+export type OpenDispute = z.output<typeof openDisputeSchema>;
 export type Analytics = z.output<typeof analyticsSchema>;
 export type AdminUser = z.output<typeof adminUserSchema>;
 export type AdminUserDetail = z.output<typeof adminUserDetailSchema>;
@@ -188,5 +241,42 @@ export function useSetFrozen(userId: string) {
         queryClient.invalidateQueries({ queryKey: ["admin", "analytics"] }),
       ]);
     },
+  });
+}
+
+export function usePendingDocuments() {
+  return useQuery({
+    queryKey: queryKeys.adminQueue("documents"),
+    queryFn: ({ signal }) =>
+      apiRequest("/ops/vetting/pending", { schema: z.array(pendingDocumentSchema), signal }),
+  });
+}
+
+export function useReportedReviews() {
+  return useQuery({
+    queryKey: queryKeys.adminQueue("reviews"),
+    queryFn: ({ signal }) =>
+      apiRequest("/ops/reviews/reported", { schema: z.array(reportedReviewSchema), signal }),
+  });
+}
+
+export function useOpenDisputes() {
+  return useQuery({
+    queryKey: queryKeys.adminQueue("disputes"),
+    queryFn: ({ signal }) =>
+      apiRequest("/ops/disputes", { schema: z.array(openDisputeSchema), signal }),
+  });
+}
+
+/** Sends one staff decision, then refreshes every admin list and count. */
+export function useDecision(path: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    retry: false,
+    mutationFn: async (body: Record<string, string>): Promise<void> => {
+      await apiRequest(path, { method: "POST", body });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
 }

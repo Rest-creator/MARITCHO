@@ -12,7 +12,7 @@ export function RespondSheet({ jobId, onClose }: Props) {
   const disputes = useDisputes(jobId, true);
   const respond = useRespondToDispute();
   const [response, setResponse] = useState("");
-  const open = disputes.data?.find((dispute) => dispute.worker_response === null);
+  const open = disputes.data?.find((dispute) => dispute.status === "OPEN");
 
   return (
     <Sheet

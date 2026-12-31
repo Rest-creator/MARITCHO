@@ -4,7 +4,14 @@ from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 
-from app.apps.jobs.domain.entities import Dispute, Job, JobOffer, LedgerEntry, RecordEntry
+from app.apps.jobs.domain.entities import (
+    Dispute,
+    Job,
+    JobOffer,
+    LedgerEntry,
+    OpenDispute,
+    RecordEntry,
+)
 from app.shared_kernel.enums import (
     CurrencyEnum,
     LedgerEntryTypeEnum,
@@ -129,6 +136,17 @@ class DisputeRepository(ABC):
     async def list_by_job(
         self, job_id: uuid.UUID, *, limit: int, offset: int
     ) -> Sequence[Dispute]: ...
+
+    @abstractmethod
+    async def list_open(self, *, limit: int, offset: int) -> Sequence[OpenDispute]:
+        """The staff queue: every open dispute, oldest first."""
+
+    @abstractmethod
+    async def close_by_staff(
+        self, dispute_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        """Closes an open dispute and returns its job id, or None if it is not
+        open any more (the worker answered, or a colleague got there first)."""
 
 
 class RecordEntryRepository(ABC):

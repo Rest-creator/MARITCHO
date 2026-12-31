@@ -8,14 +8,21 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 
-from app.apps.accounts.infrastructure.models import PersonModel
-from app.apps.jobs.domain.entities import JobStatusEnum
-from app.apps.jobs.infrastructure.models import JobModel, JobOfferModel
-from app.apps.workers.infrastructure.models import ServiceAreaModel, SkillModel
+from app.apps.accounts.infrastructure.activity_repository import SqlAlchemyActivityRepository
+from app.apps.accounts.infrastructure.models import ActivityDayModel, PersonModel
+from app.apps.jobs.domain.entities import DisputeStatusEnum, JobStatusEnum
+from app.apps.jobs.infrastructure.models import DisputeModel, JobModel, JobOfferModel
+from app.apps.media.models import MediaFileModel
+from app.apps.workers.infrastructure.models import (
+    ServiceAreaModel,
+    SkillModel,
+    WorkerVettingModel,
+)
 from app.cli.create_admin import CreateAdminError, create_admin
 from app.core.security import create_access_token
-from app.shared_kernel.clock import utcnow
+from app.shared_kernel.clock import local_date, utcnow
 from app.shared_kernel.enums import CurrencyEnum, RoleEnum, TradeEnum
 
 PASSWORD = "Passw0rd!"
@@ -329,3 +336,124 @@ async def test_create_admin_works_outside_the_app(client):
         "/auth/signin", json={"phone": "+263779990005", "password": "a-long-password"}
     )
     assert signin.status_code == 200
+
+
+async def _dispute(db, buyer, worker, reason="Still leaking"):
+    job = await _job(db, buyer, worker=worker, status=JobStatusEnum.DISPUTED)
+    dispute = DisputeModel(
+        job_id=job.id,
+        raised_by_id=buyer.id,
+        reason=reason,
+        status=DisputeStatusEnum.OPEN,
+        created_at=utcnow(),
+    )
+    db.add(dispute)
+    await db.commit()
+    return job, dispute
+
+
+@pytest.mark.asyncio
+async def test_staff_can_close_a_dispute_for_a_return_visit(
+    client, db_session, ops_user, buyer, worker
+):
+    job, dispute = await _dispute(db_session, buyer, worker)
+    staff = _auth(ops_user)
+
+    queue = (await client.get("/ops/disputes", headers=staff)).json()
+    assert [(row["reason"], row["client_phone"], row["worker_phone"]) for row in queue] == [
+        ("Still leaking", buyer.phone, worker.phone)
+    ]
+
+    url = f"/ops/disputes/{dispute.id}/close"
+    assert (await client.post(url, json={"note": " <b> "}, headers=staff)).status_code == 422
+    note = {"note": "Worker returns on Friday"}
+    assert (await client.post(url, json=note, headers=staff)).status_code == 204
+    assert (await client.post(url, json=note, headers=staff)).status_code == 409
+
+    assert (await client.get("/ops/disputes", headers=staff)).json() == []
+    await db_session.refresh(dispute)
+    assert (dispute.closed_by_id, dispute.staff_note) == (ops_user.id, note["note"])
+    assert (dispute.worker_response, dispute.responded_at) == (None, None)
+    seen = await client.get(f"/jobs/{job.id}", headers=_auth(buyer))
+    assert seen.json()["status"] == "IN_PROGRESS"
+    # The note is for staff; the client and worker are phoned instead.
+    assert "staff_note" not in (
+        await client.get(f"/jobs/{job.id}/disputes", headers=_auth(buyer))
+    ).json()[0]
+
+
+@pytest.mark.asyncio
+async def test_dispute_queue_is_staff_only(client, db_session, buyer, worker):
+    _, dispute = await _dispute(db_session, buyer, worker)
+    for person in (buyer, worker):
+        assert (await client.get("/ops/disputes", headers=_auth(person))).status_code == 403
+        response = await client.post(
+            f"/ops/disputes/{dispute.id}/close", json={"note": "All good"}, headers=_auth(person)
+        )
+        assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_visits_and_logins_are_counted_once_per_person_per_day(client, ops_user):
+    signup = {"phone": "+263779990011", "password": PASSWORD, "name": "Rudo", "role": "BUYER"}
+    token = (await client.post("/auth/signup", json=signup)).json()["access_token"]
+    mine = {"Authorization": f"Bearer {token}"}
+    for _ in range(3):
+        me = (await client.get("/users/me", headers=mine)).json()
+    signin = {"phone": signup["phone"], "password": PASSWORD}
+    for _ in range(2):
+        assert (await client.post("/auth/signin", json=signin)).status_code == 200
+    assert (
+        await client.post("/auth/signin", json={**signin, "password": "wrong-one"})
+    ).status_code == 401
+
+    today = local_date(utcnow()).isoformat()
+    visits = (await client.get("/ops/analytics?days=7", headers=_auth(ops_user))).json()["visits"]
+    # Staff aren't counted, and days before counting began are left out.
+    assert visits == {
+        "since": today,
+        "people": 1,
+        "logins": 2,
+        "by_day": [{"day": today, "count": 1}],
+    }
+    detail = (await client.get(f"/ops/users/{me['id']}", headers=_auth(ops_user))).json()
+    assert (detail["last_visit_on"], detail["logins"]) == (today, 2)
+
+
+@pytest.mark.asyncio
+async def test_visit_day_is_zimbabwean_and_failures_do_not_break_requests(db_session, buyer):
+    activity = SqlAlchemyActivityRepository(db_session)
+    late = utcnow().replace(year=2030, month=1, day=1, hour=23, minute=0)
+    await activity.record_visit(buyer.id, late)
+    rows = (await db_session.scalars(select(ActivityDayModel))).all()
+    assert [row.day.isoformat() for row in rows] == ["2030-01-02"]
+
+    await activity.record_visit(uuid.uuid4(), late)  # nobody: the foreign key refuses it
+    await activity.record_login(uuid.uuid4(), late)
+
+
+@pytest.mark.asyncio
+async def test_staff_do_not_keep_copies_of_identity_photos(
+    client, db_session, ops_user, worker, tmp_path, monkeypatch
+):
+    monkeypatch.setattr("app.apps.media.router.MEDIA_ROOT", tmp_path.resolve())
+    (tmp_path / "id.jpg").write_bytes(b"photo")
+    media = MediaFileModel(
+        id=uuid.uuid4(),
+        created_at=utcnow(),
+        owner_id=worker.id,
+        idempotency_key="id-photo",
+        storage_name="id.jpg",
+        content_type="image/jpeg",
+        size_bytes=5,
+    )
+    db_session.add(media)
+    await db_session.flush()
+    db_session.add(WorkerVettingModel(worker_id=worker.id, id_photo_url=f"/media/{media.id}"))
+    await db_session.commit()
+
+    for_staff = await client.get(f"/media/{media.id}", headers=_auth(ops_user))
+    assert (for_staff.status_code, for_staff.headers["cache-control"]) == (200, "no-store")
+    for_owner = await client.get(f"/media/{media.id}", headers=_auth(worker))
+    assert for_owner.status_code == 200
+    assert "no-store" not in for_owner.headers.get("cache-control", "")

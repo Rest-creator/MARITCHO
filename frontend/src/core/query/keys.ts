@@ -33,6 +33,7 @@ export const queryKeys = {
   /** Staff-only reads. Never saved to the device (see shouldPersistQuery). */
   adminAnalytics: (days: number) => ["admin", "analytics", days] as const,
   adminUsers: (filters: Record<string, string | number>) => ["admin", "users", filters] as const,
+  adminQueue: (name: "documents" | "reviews" | "disputes") => ["admin", "queue", name] as const,
   adminUser: (userId: string) => ["admin", "user", userId] as const,
   mediaUploads: ["media", "uploads-available"] as const,
   /** Screen bundles; under "jobs" so any job change can refresh them too. */

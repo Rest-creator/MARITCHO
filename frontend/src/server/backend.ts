@@ -84,9 +84,15 @@ const PROXY_ALLOWED_ROOTS: ReadonlySet<string> = new Set([
 
 /**
  * The staff paths the admin side uses (ADR-014); the backend checks the OPS
- * role on each. The rest of `/ops/...` stays off the proxy.
+ * role on each. Anything else under `/ops/...` stays off the proxy.
  */
-const PROXY_ALLOWED_OPS: ReadonlySet<string> = new Set(["analytics", "users"]);
+const PROXY_ALLOWED_OPS: ReadonlySet<string> = new Set([
+  "analytics",
+  "users",
+  "vetting",
+  "reviews",
+  "disputes",
+]);
 
 /**
  * Largest upload the proxy passes on. Photos are shrunk on the phone to well

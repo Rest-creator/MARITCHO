@@ -2748,6 +2748,8 @@ a.list-row:hover {
   padding-bottom: 0;
 }
 
+.admin-name,
+.admin-stats a,
 .admin-list a {
   color: var(--text);
 }

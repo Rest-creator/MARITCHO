@@ -9,11 +9,11 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { formatMoney } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
 import { useSession } from "@/core/session/SessionProvider";
-import { changeLabel, formatCount, plural } from "@/features/admin/admin-format";
+import { changeLabel, formatCount, formatFullDate, plural } from "@/features/admin/admin-format";
 import { AdminTabBar } from "@/features/admin/AdminTabBar";
 import { useAnalytics, type Analytics } from "@/features/admin/api";
 import { BarList } from "@/features/admin/BarList";
-import { SignupsChart } from "@/features/admin/SignupsChart";
+import { DailyChart } from "@/features/admin/DailyChart";
 
 const PERIODS: readonly number[] = [7, 30, 90];
 
@@ -30,7 +30,13 @@ function Stat({ label, value, note }: StatProps) {
 }
 
 function Report({ data }: { data: Analytics }) {
-  const { users, jobs, waiting, days } = data;
+  const { users, jobs, waiting, visits, days } = data;
+  // Visits weren't recorded before this shipped, so say when a period is only part counted.
+  const isPartlyCounted = visits.by_day.length < days;
+  const since =
+    isPartlyCounted && visits.since !== null
+      ? `, counted since ${formatFullDate(visits.since)}`
+      : "";
   const value = data.completed_value
     .map((item) => formatMoney(item.amount, item.currency))
     .join(" + ");
@@ -40,12 +46,17 @@ function Report({ data }: { data: Analytics }) {
         <Stat
           label="People"
           value={formatCount(users.total)}
-          note={`${formatCount(users.hiring)} hire, ${formatCount(users.working)} work (${formatCount(users.both)} do both)`}
+          note={`${formatCount(users.hiring)} hire, ${formatCount(users.working)} work (${formatCount(users.both)} do both), ${formatCount(users.frozen)} frozen`}
         />
         <Stat
           label="New sign-ups"
           value={formatCount(data.signups)}
           note={changeLabel(data.signups, data.signups_previous, days)}
+        />
+        <Stat
+          label="Visitors"
+          value={formatCount(visits.people)}
+          note={`Opened Maritcho signed in. ${plural(visits.logins, "log-in")}${since}`}
         />
         <Stat
           label="Active people"
@@ -62,13 +73,37 @@ function Report({ data }: { data: Analytics }) {
           value={value === "" ? "None yet" : value}
           note={plural(jobs.completed, "job")}
         />
-        <Stat label="Frozen accounts" value={formatCount(users.frozen)} note="Right now" />
       </div>
 
       <section className="card">
-        <h2 className="section-title">Sign-ups per day</h2>
-        <SignupsChart days={data.signups_by_day} />
+        <h2 className="section-title">Waiting for a decision</h2>
+        <div className="admin-stats">
+          <Link href="/admin/queue">
+            <Stat label="ID and police papers" value={formatCount(waiting.identity_documents)} />
+          </Link>
+          <Link href="/admin/queue?show=reviews">
+            <Stat label="Reported reviews" value={formatCount(waiting.reported_reviews)} />
+          </Link>
+          <Link href="/admin/queue?show=disputes">
+            <Stat label="Open disputes" value={formatCount(waiting.open_disputes)} />
+          </Link>
+        </div>
       </section>
+
+      <div className="admin-columns">
+        <section className="card">
+          <h2 className="section-title">Sign-ups per day</h2>
+          <DailyChart days={data.signups_by_day} label="Sign-ups" unit={["sign-up", "sign-ups"]} />
+        </section>
+        <section className="card">
+          <h2 className="section-title">Visitors per day</h2>
+          {visits.by_day.length === 0 ? (
+            <p className="meta">No visits recorded yet.</p>
+          ) : (
+            <DailyChart days={visits.by_day} label="Visitors" unit={["visitor", "visitors"]} />
+          )}
+        </section>
+      </div>
 
       <div className="admin-columns">
         <section className="card">
@@ -138,15 +173,6 @@ function Report({ data }: { data: Analytics }) {
           )}
         </section>
       </div>
-
-      <section className="card">
-        <h2 className="section-title">Waiting for a decision</h2>
-        <div className="admin-stats">
-          <Stat label="ID and police papers" value={formatCount(waiting.identity_documents)} />
-          <Stat label="Reported reviews" value={formatCount(waiting.reported_reviews)} />
-          <Stat label="Open disputes" value={formatCount(waiting.open_disputes)} />
-        </div>
-      </section>
     </>
   );
 }

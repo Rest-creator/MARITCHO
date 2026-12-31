@@ -105,6 +105,26 @@ class Dispute:
     responded_at: datetime | None = None
 
 
+@dataclass(frozen=True)
+class OpenDispute:
+    """A dispute waiting in the staff queue, with both people to phone (ADR-014)."""
+
+    id: uuid.UUID
+    job_id: uuid.UUID
+    trade: TradeEnum
+    suburb: str
+    reason: str
+    created_at: datetime | None
+    quote_amount: Decimal | None
+    currency: CurrencyEnum | None
+    client_id: uuid.UUID
+    client_name: str | None
+    client_phone: str
+    worker_id: uuid.UUID
+    worker_name: str | None
+    worker_phone: str
+
+
 @dataclass
 class RecordEntry:
     id: uuid.UUID

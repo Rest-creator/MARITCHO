@@ -96,6 +96,16 @@ class WaitingWork:
 
 
 @dataclass(frozen=True)
+class Visits:
+    """People who opened Maritcho signed in. Counting began on `since`."""
+
+    since: date | None
+    people: int
+    logins: int
+    by_day: list[DailyCount]
+
+
+@dataclass(frozen=True)
 class Analytics:
     days: int
     users: UserTotals
@@ -103,6 +113,7 @@ class Analytics:
     signups_previous: int
     signups_by_day: list[DailyCount]
     active_people: int
+    visits: Visits
     jobs: JobFunnel
     jobs_posted_previous: int
     completed_value: list[MoneyTotal]
@@ -163,5 +174,7 @@ class UserDetail:
     jobs_completed_as_client: int
     disputes: int
     active_jobs: int
+    last_visit_on: date | None
+    logins: int
     recent_jobs: list[UserJob] = field(default_factory=list)
     actions: list[AccountActionRecord] = field(default_factory=list)

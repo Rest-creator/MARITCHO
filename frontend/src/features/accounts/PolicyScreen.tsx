@@ -85,6 +85,7 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
       "Account details: Your name, Zimbabwean mobile number (+263), password (stored as a secure cryptographic hash), and optional next-of-kin emergency contact number.",
       "Location details: Your suburb, street address, landmark directions, and optional device GPS coordinates when you tap 'Use my location'.",
       "Work & vetting records: Trade skills, photos of past work (up to 10, shown to signed-in Maritcho users on your profile), job offers, signed-off job history, National ID photo, Police Clearance certificate image, and client reference contacts.",
+      "Use of the app: The days you open Maritcho while signed in and how many times you log in, so we can see how many people use it.",
     ],
   },
   {

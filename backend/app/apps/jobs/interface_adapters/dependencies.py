@@ -7,6 +7,7 @@ from app.apps.jobs.domain.matching import JobMatchingService
 from app.apps.jobs.domain.services import (
     BookJobUseCase,
     CheckJobEligibilityUseCase,
+    CloseDisputeUseCase,
     CompleteJobUseCase,
     CreateJobRequestUseCase,
     GetJobLedgerUseCase,
@@ -18,6 +19,7 @@ from app.apps.jobs.domain.services import (
     ListJobDisputesUseCase,
     ListMyJobsUseCase,
     ListMyOffersUseCase,
+    ListOpenDisputesUseCase,
     ListOpenJobsForWorkerUseCase,
     RaiseDisputeUseCase,
     RespondToDisputeUseCase,
@@ -257,3 +259,17 @@ def get_get_job_record_use_case(
     records: SqlAlchemyRecordEntryRepository = Depends(get_record_entry_repository),
 ) -> GetJobRecordUseCase:
     return GetJobRecordUseCase(jobs, records)
+
+
+def get_list_open_disputes_use_case(
+    disputes: SqlAlchemyDisputeRepository = Depends(get_dispute_repository),
+) -> ListOpenDisputesUseCase:
+    return ListOpenDisputesUseCase(disputes)
+
+
+def get_close_dispute_use_case(
+    jobs: SqlAlchemyJobRepository = Depends(get_job_repository),
+    disputes: SqlAlchemyDisputeRepository = Depends(get_dispute_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> CloseDisputeUseCase:
+    return CloseDisputeUseCase(jobs, disputes, uow)

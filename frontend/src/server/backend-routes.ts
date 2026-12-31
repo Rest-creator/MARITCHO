@@ -98,6 +98,13 @@ export const PROXIED_ROUTES: readonly BackendRoute[] = [
   { method: "GET", path: "/ops/users/{user_id}" },
   { method: "POST", path: "/ops/users/{user_id}/freeze" },
   { method: "POST", path: "/ops/users/{user_id}/unfreeze" },
+  { method: "GET", path: "/ops/vetting/pending" },
+  { method: "POST", path: "/ops/vetting/{worker_id}/id" },
+  { method: "POST", path: "/ops/vetting/{worker_id}/police-clearance" },
+  { method: "GET", path: "/ops/reviews/reported" },
+  { method: "POST", path: "/ops/reviews/{review_id}/moderate" },
+  { method: "GET", path: "/ops/disputes" },
+  { method: "POST", path: "/ops/disputes/{dispute_id}/close" },
 ];
 
 /** Fill `{params}` in a route path, URL-encoding each value. */

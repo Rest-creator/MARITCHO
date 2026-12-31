@@ -409,3 +409,15 @@ CREATE TABLE account_actions (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 CREATE INDEX ix_account_actions_person_id ON account_actions(person_id);
+
+-- Visits and staff-closed disputes (ADR-014)
+CREATE TABLE activity_days (
+    person_id UUID NOT NULL REFERENCES persons(id),
+    day DATE NOT NULL,
+    logins INTEGER NOT NULL,
+    PRIMARY KEY (person_id, day)
+);
+CREATE INDEX ix_activity_days_day ON activity_days(day);
+ALTER TABLE disputes ADD COLUMN closed_by_id UUID REFERENCES persons(id);
+ALTER TABLE disputes ADD COLUMN closed_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE disputes ADD COLUMN staff_note VARCHAR(500);

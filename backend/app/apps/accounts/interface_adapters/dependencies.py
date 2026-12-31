@@ -12,10 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.accounts.domain.entities import FROZEN_ACCOUNT_MESSAGE, Person
 from app.apps.accounts.domain.services import SignInUseCase, SignUpUseCase
+from app.apps.accounts.infrastructure.activity_repository import SqlAlchemyActivityRepository
 from app.apps.accounts.infrastructure.repositories import SqlAlchemyPersonRepository
 from app.core.database import get_db_session
 from app.core.security import decode_access_token, oauth2_scheme
 from app.core.unit_of_work import SqlAlchemyUnitOfWork, get_unit_of_work
+from app.shared_kernel.clock import utcnow
 from app.shared_kernel.enums import RoleEnum
 
 
@@ -23,6 +25,12 @@ def get_person_repository(
     db: AsyncSession = Depends(get_db_session),
 ) -> SqlAlchemyPersonRepository:
     return SqlAlchemyPersonRepository(db)
+
+
+def get_activity_repository(
+    db: AsyncSession = Depends(get_db_session),
+) -> SqlAlchemyActivityRepository:
+    return SqlAlchemyActivityRepository(db)
 
 
 def get_sign_up_use_case(
@@ -34,13 +42,15 @@ def get_sign_up_use_case(
 
 def get_sign_in_use_case(
     persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
+    activity: SqlAlchemyActivityRepository = Depends(get_activity_repository),
 ) -> SignInUseCase:
-    return SignInUseCase(persons)
+    return SignInUseCase(persons, activity)
 
 
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
+    activity: SqlAlchemyActivityRepository = Depends(get_activity_repository),
 ) -> Person:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -67,6 +77,7 @@ async def get_current_user(
             detail=FROZEN_ACCOUNT_MESSAGE,
             headers={"WWW-Authenticate": "Bearer"},
         )
+    await activity.record_visit(person.id, utcnow())
     return person
 
 

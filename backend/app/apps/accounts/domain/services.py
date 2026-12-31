@@ -1,8 +1,9 @@
 from fastapi import HTTPException, status
 
 from app.apps.accounts.domain.entities import FROZEN_ACCOUNT_MESSAGE, Person
-from app.apps.accounts.domain.repositories import PersonRepository
+from app.apps.accounts.domain.repositories import ActivityRepository, PersonRepository
 from app.core.security import hash_password, verify_password
+from app.shared_kernel.clock import utcnow
 from app.shared_kernel.enums import RoleEnum
 from app.shared_kernel.unit_of_work import UnitOfWork
 
@@ -35,8 +36,9 @@ class SignUpUseCase:
 class SignInUseCase:
     """Verify a phone + password against an existing account."""
 
-    def __init__(self, persons: PersonRepository) -> None:
+    def __init__(self, persons: PersonRepository, activity: ActivityRepository) -> None:
         self._persons = persons
+        self._activity = activity
 
     async def execute(self, phone: str, password: str) -> Person:
         credentials_exception = HTTPException(
@@ -53,4 +55,5 @@ class SignInUseCase:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail=FROZEN_ACCOUNT_MESSAGE
             )
+        await self._activity.record_login(person.id, utcnow())
         return person

@@ -8,8 +8,9 @@ import { homeFor } from "@/core/session/SessionProvider";
 import { axisTop, changeLabel, userTypeLabel } from "@/features/admin/admin-format";
 import { AdminUserScreen } from "@/features/admin/AdminUserScreen";
 import { filtersFrom } from "@/features/admin/AdminUsersScreen";
-import { usersQueryString, type AdminUserDetail } from "@/features/admin/api";
-import { SignupsChart } from "@/features/admin/SignupsChart";
+import { usersQueryString, type AdminUserDetail, type PendingDocument } from "@/features/admin/api";
+import { DailyChart } from "@/features/admin/DailyChart";
+import { DocumentCard } from "@/features/admin/DocumentCard";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
@@ -39,6 +40,8 @@ const USER: AdminUserDetail = {
   jobs_completed_as_client: 0,
   disputes: 0,
   active_jobs: 1,
+  last_visit_on: null,
+  logins: 0,
   recent_jobs: [
     {
       job_id: "j1",
@@ -100,10 +103,72 @@ describe("AdminUserScreen", () => {
   });
 });
 
-describe("SignupsChart", () => {
+describe("DocumentCard", () => {
+  const ID_PAPER: PendingDocument = {
+    worker_id: "u1",
+    worker_name: "Tendai Moyo",
+    worker_phone: "+263774123089",
+    document: "ID",
+    photo_url: "/media/m1",
+    submitted_at: "2026-12-30T08:00:00Z",
+    id_status: "PENDING",
+    id_verified_name: null,
+  };
+
+  function renderCard(item: PendingDocument) {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(() =>
+      Promise.resolve(new Response("{}", { status: 200 })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <DocumentCard item={item} />
+      </QueryClientProvider>,
+    );
+    return fetchMock;
+  }
+
+  it("approves an ID with the name and number from the photo", async () => {
+    const fetchMock = renderCard(ID_PAPER);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Name exactly/), { target: { value: "MOYO TENDAI" } });
+    fireEvent.change(screen.getByLabelText(/ID number/), { target: { value: "08-2047823 Q 29" } });
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/ops/vetting/u1/id");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      decision: "APPROVE",
+      verified_name: "MOYO TENDAI",
+      id_number: "08-2047823 Q 29",
+    });
+  });
+
+  it("needs a reason to reject", async () => {
+    const fetchMock = renderCard(ID_PAPER);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(screen.getByRole("button", { name: "Send back" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Blurry" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send back" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      decision: "REJECT",
+      rejection_reason: "Blurry",
+    });
+  });
+
+  it("holds a police clearance until the ID is approved", () => {
+    renderCard({ ...ID_PAPER, document: "POLICE_CLEARANCE" });
+    expect(screen.getByText(/ID first/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+  });
+});
+
+describe("DailyChart", () => {
   it("reads out a day by keyboard and has every value in a table", () => {
     render(
-      <SignupsChart
+      <DailyChart
+        label="Sign-ups"
+        unit={["sign-up", "sign-ups"]}
         days={[
           { day: "2026-12-30", count: 1 },
           { day: "2026-12-31", count: 4 },

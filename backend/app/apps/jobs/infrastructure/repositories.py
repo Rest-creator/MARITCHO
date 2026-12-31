@@ -3,8 +3,9 @@ from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.apps.accounts.infrastructure.models import PersonModel
 from app.apps.jobs.domain.entities import (
@@ -15,6 +16,7 @@ from app.apps.jobs.domain.entities import (
     JobOffer,
     JobStatusEnum,
     LedgerEntry,
+    OpenDispute,
     RecordEntry,
 )
 from app.apps.jobs.domain.repositories import (
@@ -388,6 +390,54 @@ class SqlAlchemyDisputeRepository(DisputeRepository):
             .offset(offset)
         )
         return [_dispute_to_entity(model) for model in result.scalars().all()]
+
+    async def list_open(self, *, limit: int, offset: int) -> Sequence[OpenDispute]:
+        client, worker = aliased(PersonModel), aliased(PersonModel)
+        rows = await self._db.execute(
+            select(DisputeModel, JobModel, client, worker)
+            .join(JobModel, JobModel.id == DisputeModel.job_id)
+            .join(client, client.id == JobModel.buyer_id)
+            .join(worker, worker.id == JobModel.worker_id)
+            .where(DisputeModel.status == DisputeStatusEnum.OPEN)
+            .order_by(DisputeModel.created_at, DisputeModel.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return [
+            OpenDispute(
+                id=dispute.id,
+                job_id=job.id,
+                trade=job.trade,
+                suburb=job.suburb,
+                reason=dispute.reason,
+                created_at=dispute.created_at,
+                quote_amount=job.quote_amount,
+                currency=job.currency,
+                client_id=client_row.id,
+                client_name=client_row.display_name,
+                client_phone=client_row.phone,
+                worker_id=worker_row.id,
+                worker_name=worker_row.display_name,
+                worker_phone=worker_row.phone,
+            )
+            for dispute, job, client_row, worker_row in rows.all()
+        ]
+
+    async def close_by_staff(
+        self, dispute_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        job_id: uuid.UUID | None = await self._db.scalar(
+            update(DisputeModel)
+            .where(DisputeModel.id == dispute_id, DisputeModel.status == DisputeStatusEnum.OPEN)
+            .values(
+                status=DisputeStatusEnum.RESOLVED_RETURN_VISIT,
+                closed_by_id=staff_id,
+                closed_at=closed_at,
+                staff_note=note,
+            )
+            .returning(DisputeModel.job_id)
+        )
+        return job_id
 
 
 class SqlAlchemyRecordEntryRepository(RecordEntryRepository):

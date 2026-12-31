@@ -134,6 +134,12 @@ class DisputeModel(Base):
         DateTime(timezone=True), default=datetime.utcnow
     )
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when staff settle it by phone (ADR-014); the note is for staff only.
+    closed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id")
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    staff_note: Mapped[str | None] = mapped_column(String(500))
 
 
 class RecordEntryModel(Base):

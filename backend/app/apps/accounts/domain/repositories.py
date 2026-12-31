@@ -1,5 +1,6 @@
 import uuid
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 from app.apps.accounts.domain.entities import Person
 from app.shared_kernel.enums import RoleEnum
@@ -25,3 +26,14 @@ class PersonRepository(ABC):
     ) -> Person:
         """Stages the new row (add + flush) but does not commit — the
         calling use case commits once via UnitOfWork."""
+
+
+class ActivityRepository(ABC):
+    """Which days each person used Maritcho, and how often they logged in (ADR-014)."""
+
+    @abstractmethod
+    async def record_visit(self, person_id: uuid.UUID, now: datetime) -> None:
+        """Called on every signed-in request; writes once per person per day."""
+
+    @abstractmethod
+    async def record_login(self, person_id: uuid.UUID, now: datetime) -> None: ...

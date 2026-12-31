@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
     ColumnElement,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
@@ -58,3 +59,14 @@ def person_can_act_as(role: RoleEnum) -> ColumnElement[bool]:
         PersonModel.role == role,
         PersonModel.roles.any(role.value),  # type: ignore[arg-type]  # ARRAY.any() takes a scalar; mypy's PropComparator stub doesn't know that overload
     )
+
+
+class ActivityDayModel(Base):
+    """One row per person per Zimbabwean day they used Maritcho (ADR-014)."""
+
+    __tablename__ = "activity_days"
+    person_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True, index=True)
+    logins: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
