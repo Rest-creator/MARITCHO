@@ -22,6 +22,9 @@ platforms.
 | Worker public profile | `done` | `done` | Web: `WorkerPublicProfileScreen`. Mobile: `worker_public_profile_page.dart`. |
 | Two-way double-blind reviews (ADR-011, `TRUST-002`) | `done` | `partial` | Mobile has `worker_review_client_page.dart` and a `review_panel.dart` widget under `jobs/`, not a dedicated `reviews` feature folder like web — functional parity not reverified this session; flagged rather than assumed. |
 | Reviewed identity badges / vetting (ADR-010, `TRUST-001`) | `done` | `done` | Recent mobile commit ("TRUST-001/TRUST-002 review updates") suggests this landed; not independently reverified this session. |
+| Evidence of works completed (`WEB-026`) | `done` | `missing` | Web: `WorkPhotosCard` (add/remove, max 10, under 1 MB) and `WorkPhotoGallery` on worker profiles. Mobile has no reference/vetting upload screen to add it to yet, and its worker profile does not show the photos. |
+| Trades (all listed skills hireable, `WEB-026`) | `done` | `done` | New trades added to mobile's post-a-job and skills lists; its invalid `LANDSCAPING` value (rejected by the API) replaced by `GARDENING`. Mobile change not compiled locally (no Flutter SDK). |
+| Admin side (ADR-014, `WEB-027`) | `done` | `n/a` | Staff tool for the web only. Mobile users are affected by a freeze: the API answers 401, and login shows the reason. |
 | Shareable job links (`WEB-024`) | `done` | `n/a` | Public web teaser page (`/j/{id}`) with OG/Twitter cards — a web-only share surface by design; mobile shares via the system share sheet to the same public URL. |
 | Onboarding flow | `done` | `missing` | Web has a dedicated `onboarding/` feature folder; mobile has none — not reverified whether mobile needs its own or reuses sign-up directly. |
 | Messaging / chat (ADR-008, WebSocket + Redis pub/sub) | `done` | `done` | Both have a `messaging/` feature folder. |

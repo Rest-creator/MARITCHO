@@ -158,7 +158,7 @@ paths:
               properties:
                 trade:
                   type: string
-                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
                 suburb:
                   type: string
                 address:
@@ -1002,7 +1002,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+            enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
             nullable: true
         - name: q
           in: query
@@ -1061,7 +1061,7 @@ paths:
               properties:
                 trade:
                   type: string
-                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
                 proof_url:
                   type: string
                   nullable: true
@@ -1662,6 +1662,72 @@ paths:
                   $ref: '#/components/schemas/WorkerReference'
         '403':
           description: Authenticated user is not a WORKER
+  /workers/me/work-photos:
+    get:
+      summary: List the current worker's evidence-of-work photos
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Up to 10 photos, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkPhoto'
+        '403':
+          description: Authenticated user is not a WORKER
+    post:
+      summary: Show an uploaded photo as evidence of completed work
+      description: >
+        The photo must be the worker's own image upload and under 1 MB. It
+        becomes visible to any signed-in user until it is removed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [photo_url]
+              properties:
+                photo_url:
+                  type: string
+                  description: The /media/{id} path returned by the upload
+      responses:
+        '201':
+          description: Photo added (or already there)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkPhoto'
+        '403':
+          description: Authenticated user is not a WORKER
+        '409':
+          description: The worker already has 10 photos
+        '422':
+          description: Not the worker's own image, 1 MB or larger, or an identity document
+  /workers/me/work-photos/{photo_id}:
+    delete:
+      summary: Remove a photo; the upload becomes private again
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photo_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Removed
+        '403':
+          description: Authenticated user is not a WORKER
+        '404':
+          description: This worker has no such photo
   /workers/me/vouches:
     post:
       summary: Vouch for another worker
@@ -1835,7 +1901,7 @@ paths:
               properties:
                 trade:
                   type: string
-                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
                 suburb:
                   type: string
                 address:
@@ -2192,6 +2258,143 @@ paths:
           description: Callback logged
         '401':
           description: Missing or incorrect Authorization header
+  /ops/analytics:
+    get:
+      summary: Sign-ups, jobs and who is getting work (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 30
+      responses:
+        '200':
+          description: Numbers for the period ending today
+        '403':
+          description: Not a staff account
+  /ops/users:
+    get:
+      summary: Search and list accounts, newest first (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [HIRING, WORKING, STAFF]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, FROZEN]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            maximum: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The total and one page of accounts
+        '403':
+          description: Not a staff account
+  /ops/users/{user_id}:
+    get:
+      summary: One account with its jobs and history (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The account
+        '403':
+          description: Not a staff account
+        '404':
+          description: User not found
+  /ops/users/{user_id}/freeze:
+    post:
+      summary: Freeze an account (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '200':
+          description: The updated account
+        '403':
+          description: Caller is not staff, or the account is a staff account
+        '404':
+          description: User not found
+        '409':
+          description: Already in that state
+  /ops/users/{user_id}/unfreeze:
+    post:
+      summary: Unfreeze an account (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '200':
+          description: The updated account
+        '403':
+          description: Caller is not staff, or the account is a staff account
+        '404':
+          description: User not found
+        '409':
+          description: Already in that state
 components:
   securitySchemes:
     bearerAuth:
@@ -2251,7 +2454,7 @@ components:
           enum: [REQUESTED, MATCHED, BOOKED, IN_PROGRESS, DISPUTED, COMPLETED, CANCELLED]
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         address:
@@ -2533,7 +2736,7 @@ components:
           format: date-time
         job_trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         job_suburb:
           type: string
         job_status:
@@ -2550,7 +2753,7 @@ components:
           format: uuid
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         needed_by:
@@ -2577,7 +2780,7 @@ components:
           format: uuid
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         budget_amount:
@@ -2606,7 +2809,7 @@ components:
           format: uuid
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         grade:
           type: string
           nullable: true
@@ -2847,6 +3050,17 @@ components:
         created_at:
           type: string
           format: date-time
+    WorkPhoto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        photo_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
     WorkerVouch:
       type: object
       properties:
@@ -2908,7 +3122,7 @@ components:
           enum: [REQUESTED, MATCHED, BOOKED, IN_PROGRESS, COMPLETED, CANCELLED]
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         address:

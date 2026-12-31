@@ -65,7 +65,7 @@ export function sessionCookieOptions(maxAge: number = SESSION_MAX_AGE_SECONDS) {
 
 /**
  * Only these top-level backend paths are reachable through the BFF proxy.
- * Ops-only surfaces (`/admin/...`) and provider callbacks (`/webhooks/...`)
+ * Payment settings (`/admin/...`) and provider callbacks (`/webhooks/...`)
  * are deliberately not exposed to the browser.
  */
 const PROXY_ALLOWED_ROOTS: ReadonlySet<string> = new Set([
@@ -75,12 +75,18 @@ const PROXY_ALLOWED_ROOTS: ReadonlySet<string> = new Set([
   "users",
   "crews",
   "crew-orders",
-  // Two-way reviews (ADR-011). OPS moderation (/ops/...) stays off the proxy.
+  // Two-way reviews (ADR-011).
   "reviews",
   "clients",
   // Photo and voice-note uploads, and reading them back (WEB-004, issue #1).
   "media",
 ]);
+
+/**
+ * The staff paths the admin side uses (ADR-014); the backend checks the OPS
+ * role on each. The rest of `/ops/...` stays off the proxy.
+ */
+const PROXY_ALLOWED_OPS: ReadonlySet<string> = new Set(["analytics", "users"]);
 
 /**
  * Largest upload the proxy passes on. Photos are shrunk on the phone to well
@@ -89,8 +95,12 @@ const PROXY_ALLOWED_ROOTS: ReadonlySet<string> = new Set([
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export function isProxyPathAllowed(segments: readonly string[]): boolean {
-  const [root] = segments;
-  if (root === undefined || !PROXY_ALLOWED_ROOTS.has(root)) {
+  const [root, section] = segments;
+  const isAllowed =
+    root === "ops"
+      ? section !== undefined && PROXY_ALLOWED_OPS.has(section)
+      : root !== undefined && PROXY_ALLOWED_ROOTS.has(root);
+  if (!isAllowed) {
     return false;
   }
   return segments.every((segment) => segment !== ".." && segment !== "." && segment !== "");

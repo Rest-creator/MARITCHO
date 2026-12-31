@@ -69,7 +69,7 @@ class _ApplicantsView extends StatelessWidget {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('No matching workers yet — check back soon.'),
+                child: Text('No matching workers yet.'),
               ),
             );
           }

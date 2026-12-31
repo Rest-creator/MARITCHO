@@ -27,7 +27,10 @@ describe("skill catalogue", () => {
 
   it("finds skills by id", () => {
     expect(findSkill("tiler")?.trade).toBe("BUILDING");
-    expect(findSkill("gardener")?.trade).toBeNull();
+    expect(findSkill("gardener")?.trade).toBe("GARDENING");
+    // Not offered for now: work with children needs vetting first.
+    expect(findSkill("baby-sitter")).toBeUndefined();
+    expect(findSkill("school-run")).toBeUndefined();
     expect(findSkill("nope")).toBeUndefined();
     expect(findSkill(null)).toBeUndefined();
   });

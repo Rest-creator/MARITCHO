@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { ALL_SKILLS } from "@/core/format/trades";
 import { TradePickerSheet } from "@/features/jobs/TradePickerSheet";
 
 describe("TradePickerSheet", () => {
@@ -23,9 +24,12 @@ describe("TradePickerSheet", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("shows skills the backend can't match yet as unavailable", () => {
+  it("lets every listed skill be picked, with nothing marked as coming soon", () => {
     render(<TradePickerSheet isOpen selectedId={null} onClose={vi.fn()} onSelect={vi.fn()} />);
-    expect(screen.getByRole("button", { name: /Gardener/ })).toBeDisabled();
+    for (const skill of ALL_SKILLS) {
+      expect(screen.getByRole("button", { name: skill.label })).toBeEnabled();
+    }
+    expect(screen.queryByText(/soon/i)).not.toBeInTheDocument();
   });
 
   it("filters by search", async () => {

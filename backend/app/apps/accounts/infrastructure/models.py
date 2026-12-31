@@ -48,6 +48,8 @@ class PersonModel(Base):
     travel_km: Mapped[int] = mapped_column(Integer, nullable=False, default=50)
     home_suburb: Mapped[str | None] = mapped_column(String(100), ForeignKey("suburbs.name"))
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    # Written only by the admin app (ADR-014); why and by whom is in account_actions.
+    frozen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def person_can_act_as(role: RoleEnum) -> ColumnElement[bool]:

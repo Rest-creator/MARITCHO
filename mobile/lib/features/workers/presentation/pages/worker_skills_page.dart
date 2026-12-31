@@ -23,7 +23,15 @@ const _trades = [
   ('Painter', 'PAINTING'),
   ('Carpenter', 'CARPENTRY'),
   ('Tiler', 'TILING'),
-  ('Landscaping', 'LANDSCAPING'),
+  ('Gardener', 'GARDENING'),
+  ('Farm worker', 'FARM_WORK'),
+  ('Trencher', 'TRENCHING'),
+  ('House help', 'HOUSE_HELP'),
+  ('Laundry', 'LAUNDRY'),
+  ('Dog walker', 'DOG_WALKING'),
+  ('Motor mechanic', 'MECHANIC'),
+  ('Panel beater', 'PANEL_BEATING'),
+  ('Car washer', 'CAR_WASH'),
 ];
 
 const _maxTrades = 5;

@@ -11,6 +11,8 @@ erDiagram
     PERSONS ||--o| STANDINGS : maintains
     PERSONS ||--o| WORKER_VETTING : "submits ID for"
     PERSONS ||--o{ WORKER_REFERENCES : submits
+    PERSONS ||--o{ WORKER_WORK_PHOTOS : shows
+    PERSONS ||--o{ ACCOUNT_ACTIONS : "frozen or unfrozen (person_id)"
     PERSONS ||--o{ WORKER_VOUCHES : "is vouched for (worker_id)"
     PERSONS ||--o{ WORKER_VOUCHES : "vouches for others (voucher_id)"
     PERSONS ||--o{ CREWS : leads
@@ -704,3 +706,26 @@ reviews.
 Backfill: existing rows were all employer → worker and already public, so
 they get `author_id = buyer_id`, `subject_id = worker_id`, and
 `visible_after = published_at = created_at`.
+
+## 20. Evidence of works completed, and trades for every listed skill (`WEB-026`)
+
+`WORKER_WORK_PHOTOS` (`id`, `worker_id`, `media_id` UNIQUE, `created_at`) holds
+the photos of finished work a worker shows clients. Limits, enforced in
+`AddWorkPhotoUseCase`: 10 per worker (the worker's `PERSONS` row is locked while
+counting) and under 1 MB each. The web app shrinks photos before uploading.
+
+`GET /media/{id}` stays owner-or-OPS, except that a file in this table opens for
+any signed-in user, unless it is also an identity document (ADR-010). Removing
+the row makes the file private again.
+
+`tradeenum` gains `FARM_WORK`, `TRENCHING`, `HOUSE_HELP`, `LAUNDRY`,
+`DOG_WALKING`, `MECHANIC`, `PANEL_BEATING` and `CAR_WASH`, so no listed
+skill is "coming soon". Baby sitter and school run driver are deliberately not
+offered for now, because that work involves children. Their search concepts hash into the existing 48 lexical
+dimensions, so stored `vector(64)` embeddings stay valid.
+
+## 21. Account freeze (ADR-014, `WEB-027`)
+
+`PERSONS.frozen_at` (nullable) is set while staff have frozen an account.
+`ACCOUNT_ACTIONS` (`id`, `person_id`, `actor_id`, `action` `FREEZE`/`UNFREEZE`,
+`reason`, `created_at`) is the append-only history of who did it and why.

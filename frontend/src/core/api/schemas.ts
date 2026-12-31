@@ -33,6 +33,7 @@ export function normalizeIsoDate(value: string): string {
 const isoDate = z.string().min(1).transform(normalizeIsoDate);
 
 export const roleSchema = z.enum(["BUYER", "WORKER", "OPS", "AGGREGATOR"]);
+/** Mirrors the backend's TradeEnum: a trade missing here makes the whole response unreadable. */
 export const tradeSchema = z.enum([
   "PLUMBING",
   "ELECTRICAL",
@@ -40,6 +41,20 @@ export const tradeSchema = z.enum([
   "WELDING",
   "BUILDING",
   "APPLIANCE_REPAIR",
+  "GARDENING",
+  "CARPENTRY",
+  "PAINTING",
+  "TILING",
+  "ROOFING",
+  "GENERAL_MAINTENANCE",
+  "FARM_WORK",
+  "TRENCHING",
+  "HOUSE_HELP",
+  "LAUNDRY",
+  "DOG_WALKING",
+  "MECHANIC",
+  "PANEL_BEATING",
+  "CAR_WASH",
 ]);
 export const gradeSchema = z.enum([
   "REGISTERED",
@@ -293,6 +308,13 @@ export const referenceSchema = z.object({
   created_at: isoDate,
 });
 
+/** A photo shown to clients as evidence of completed work. */
+export const workPhotoSchema = z.object({
+  id: uuid,
+  photo_url: z.string(),
+  created_at: isoDate,
+});
+
 /** One side's review of the other on a completed job (ADR-011). */
 export const reviewSchema = z.object({
   id: uuid,
@@ -420,6 +442,7 @@ export const workerProfileSchema = workerSummarySchema.extend({
   service_areas: z.array(z.string()).optional().default([]),
   reference_count: z.number().int().optional().default(0),
   recent_work: z.array(workerWorkRecordSchema).optional().default([]),
+  work_photo_urls: z.array(z.string()).optional().default([]),
 });
 
 /* Screen bundles from the BFF (`/api/screens/*`, ADR-009 phase 2). */
@@ -478,6 +501,7 @@ export type Skill = z.infer<typeof skillSchema>;
 export type ServiceArea = z.infer<typeof serviceAreaSchema>;
 export type Standing = z.infer<typeof standingSchema>;
 export type Reference = z.infer<typeof referenceSchema>;
+export type WorkPhoto = z.infer<typeof workPhotoSchema>;
 export type WorkerVetting = z.infer<typeof workerVettingSchema>;
 export type ReviewDirection = z.infer<typeof reviewDirectionSchema>;
 export type Review = z.infer<typeof reviewSchema>;

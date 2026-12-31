@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.apps.accounts.domain.entities import Person
 from app.apps.accounts.interface_adapters.dependencies import RequireRole
 from app.apps.accounts.interface_adapters.router import router as accounts_router
+from app.apps.admin.interface_adapters.router import router as ops_admin_router
 from app.apps.crews.interface_adapters.router import crew_orders_router, crews_router
 from app.apps.jobs.interface_adapters.router import router as jobs_router
 from app.apps.media.router import router as media_router
@@ -45,6 +46,7 @@ app.include_router(messaging_inbox_router)
 app.include_router(workers_router)
 app.include_router(workers_directory_router)
 app.include_router(ops_vetting_router)
+app.include_router(ops_admin_router)
 app.include_router(reviews_router)
 app.include_router(ops_reviews_router)
 app.include_router(suburbs_router)

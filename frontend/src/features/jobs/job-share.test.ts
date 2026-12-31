@@ -57,10 +57,10 @@ describe("job share links", () => {
     );
   });
 
-  it("parses the public teaser, including trades outside Stage One", () => {
+  it("parses the public teaser, including trades this app doesn't know", () => {
     const parsed = jobShareSchema.parse({
       job_id: ID,
-      trade: "ROOFING",
+      trade: "THATCHING",
       suburb: "Nkulumane",
       needed_by: "THIS_WEEK",
       pricing_mode: "NEGOTIABLE",
@@ -68,6 +68,6 @@ describe("job share links", () => {
       created_at: "2026-11-25T08:00:00",
     });
     expect(parsed.created_at).toBe("2026-11-25T08:00:00Z");
-    expect(shareHeadline(parsed)).toBe("Roofing needed in Nkulumane");
+    expect(shareHeadline(parsed)).toBe("Thatching needed in Nkulumane");
   });
 });

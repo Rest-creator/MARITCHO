@@ -14,6 +14,7 @@ from app.apps.workers.domain.entities import (
     WorkerReference,
     WorkerVettingView,
     WorkerVouch,
+    WorkerWorkPhoto,
 )
 from app.apps.workers.domain.identity import (
     hash_id_number,
@@ -30,6 +31,7 @@ from app.apps.workers.domain.repositories import (
     WorkerReferenceRepository,
     WorkerVettingRepository,
     WorkerVouchRepository,
+    WorkerWorkPhotoRepository,
 )
 from app.core.exceptions import (
     ConflictError,
@@ -69,6 +71,9 @@ _DEFAULT_FILL_RATE = Decimal("0.00")
 MIN_REFERENCES_FOR_APPRENTICE = 1
 MIN_VOUCHES_FOR_JOURNEYMAN = 1
 MIN_VOUCHES_FOR_EXPERT = 3
+# Evidence of works completed: photos a worker shows clients.
+MAX_WORK_PHOTOS = 10
+MAX_WORK_PHOTO_BYTES = 1024 * 1024
 # A vouch only counts from a worker whose current grade is at least this.
 # ADR-005 also calls for excluding vouchers with "prior flagged fraudulent-
 # vouch strikes" — no such strike/flagging mechanism exists yet (no
@@ -619,6 +624,70 @@ class ListMyReferencesUseCase:
         self, worker_id: uuid.UUID, *, limit: int, offset: int
     ) -> Sequence[WorkerReference]:
         return await self._references.list_by_worker(worker_id, limit=limit, offset=offset)
+
+
+class AddWorkPhotoUseCase:
+    """Adds one photo of finished work to the worker's profile. The apps shrink
+    photos before uploading; this enforces the size and count limits."""
+
+    def __init__(
+        self,
+        photos: WorkerWorkPhotoRepository,
+        media: MediaOwnershipRepository,
+        vetting: WorkerVettingRepository,
+        uow: UnitOfWork,
+    ) -> None:
+        self._photos = photos
+        self._media = media
+        self._vetting = vetting
+        self._uow = uow
+
+    async def execute(self, worker_id: uuid.UUID, photo_url: str) -> WorkerWorkPhoto:
+        url = await _require_owned_photo(self._media, worker_id, photo_url)
+        media_id = uuid.UUID(url.removeprefix("/media/"))
+        vetting = await self._vetting.get(worker_id)
+        if vetting is not None and url in (vetting.id_photo_url, vetting.police_clearance_url):
+            # ADR-010: identity documents are never shown to clients.
+            raise ValidationConflictError("An identity document can't be used as a work photo")
+        size = await self._media.size_bytes(media_id)
+        if size is None or size >= MAX_WORK_PHOTO_BYTES:
+            raise ValidationConflictError("Work photos must be smaller than 1 MB")
+
+        await self._photos.lock_worker(worker_id)
+        existing = await self._photos.list_by_worker(worker_id)
+        for photo in existing:
+            if photo.media_id == media_id:
+                return photo  # a retried request, not a second photo
+        if len(existing) >= MAX_WORK_PHOTOS:
+            raise ConflictError(
+                f"You can show up to {MAX_WORK_PHOTOS} photos. Remove one to add another."
+            )
+        added = await self._photos.add(
+            worker_id=worker_id, media_id=media_id, created_at=utcnow()
+        )
+        await self._uow.commit()
+        return added
+
+
+class ListMyWorkPhotosUseCase:
+    def __init__(self, photos: WorkerWorkPhotoRepository) -> None:
+        self._photos = photos
+
+    async def execute(self, worker_id: uuid.UUID) -> Sequence[WorkerWorkPhoto]:
+        return await self._photos.list_by_worker(worker_id)
+
+
+class RemoveWorkPhotoUseCase:
+    """Takes a photo off the profile; the upload goes back to being private."""
+
+    def __init__(self, photos: WorkerWorkPhotoRepository, uow: UnitOfWork) -> None:
+        self._photos = photos
+        self._uow = uow
+
+    async def execute(self, worker_id: uuid.UUID, photo_id: uuid.UUID) -> None:
+        if not await self._photos.delete(photo_id, worker_id):
+            raise NotFoundError("Photo not found")
+        await self._uow.commit()
 
 
 class VouchForWorkerUseCase:

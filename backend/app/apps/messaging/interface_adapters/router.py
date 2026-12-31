@@ -133,7 +133,7 @@ async def _socket_close_code(job_id: uuid.UUID, token: str) -> int | None:
             user = await persons.get_by_phone(phone) if isinstance(phone, str) else None
         except jwt.PyJWTError:
             user = None
-        if user is None:
+        if user is None or user.is_frozen:
             return _WS_UNAUTHORIZED
 
         job = await jobs.get(job_id)

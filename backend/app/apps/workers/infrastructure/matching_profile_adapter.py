@@ -40,7 +40,9 @@ class WorkerMatchingProfileAdapter(WorkerMatchingProfilePort):
 
     async def get_worker_ids_with_skill(self, trade: TradeEnum) -> set[uuid.UUID]:
         result = await self._db.execute(
-            select(SkillModel.worker_id).where(SkillModel.trade == trade)
+            select(SkillModel.worker_id)
+            .join(PersonModel, PersonModel.id == SkillModel.worker_id)
+            .where(SkillModel.trade == trade, PersonModel.frozen_at.is_(None))
         )
         return set(result.scalars().all())
 

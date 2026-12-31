@@ -64,7 +64,7 @@ describe("SignUpScreen", () => {
       "/signup?role=buyer",
     );
 
-    await user.click(screen.getByRole("button", { name: "I find work" }));
+    await user.click(screen.getByRole("button", { name: "Find Work" }));
     expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute(
       "href",
       "/signup?role=worker",

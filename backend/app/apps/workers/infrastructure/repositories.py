@@ -23,6 +23,7 @@ from app.apps.workers.domain.entities import (
     WorkerReference,
     WorkerVetting,
     WorkerVouch,
+    WorkerWorkPhoto,
     WorkerWorkRecord,
     is_police_clearance_current,
 )
@@ -35,6 +36,7 @@ from app.apps.workers.domain.repositories import (
     WorkerReferenceRepository,
     WorkerVettingRepository,
     WorkerVouchRepository,
+    WorkerWorkPhotoRepository,
 )
 from app.apps.workers.infrastructure.models import (
     ServiceAreaModel,
@@ -43,6 +45,7 @@ from app.apps.workers.infrastructure.models import (
     WorkerReferenceModel,
     WorkerVettingModel,
     WorkerVouchModel,
+    WorkerWorkPhotoModel,
 )
 from app.core.exceptions import IntegrityConflictError
 from app.shared_kernel.clock import utcnow
@@ -107,6 +110,15 @@ def _is_police_cleared(model: WorkerVettingModel | None) -> bool:
 def _reference_to_entity(model: WorkerReferenceModel) -> WorkerReference:
     return WorkerReference(
         id=model.id, worker_id=model.worker_id, name=model.name, phone=model.phone,
+        created_at=model.created_at,
+    )
+
+
+def _work_photo_to_entity(model: WorkerWorkPhotoModel) -> WorkerWorkPhoto:
+    return WorkerWorkPhoto(
+        id=model.id,
+        worker_id=model.worker_id,
+        media_id=model.media_id,
         created_at=model.created_at,
     )
 
@@ -367,6 +379,45 @@ class SqlAlchemyMediaOwnershipRepository(MediaOwnershipRepository):
             and model.content_type.startswith("image/")
         )
 
+    async def size_bytes(self, media_id: uuid.UUID) -> int | None:
+        model = await self._db.get(MediaFileModel, media_id)
+        return model.size_bytes if model is not None else None
+
+
+class SqlAlchemyWorkerWorkPhotoRepository(WorkerWorkPhotoRepository):
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def lock_worker(self, worker_id: uuid.UUID) -> None:
+        await self._db.execute(
+            select(PersonModel.id).where(PersonModel.id == worker_id).with_for_update()
+        )
+
+    async def list_by_worker(self, worker_id: uuid.UUID) -> Sequence[WorkerWorkPhoto]:
+        result = await self._db.execute(
+            select(WorkerWorkPhotoModel)
+            .where(WorkerWorkPhotoModel.worker_id == worker_id)
+            .order_by(WorkerWorkPhotoModel.created_at, WorkerWorkPhotoModel.id)
+        )
+        return [_work_photo_to_entity(model) for model in result.scalars().all()]
+
+    async def add(
+        self, *, worker_id: uuid.UUID, media_id: uuid.UUID, created_at: datetime
+    ) -> WorkerWorkPhoto:
+        model = WorkerWorkPhotoModel(
+            worker_id=worker_id, media_id=media_id, created_at=created_at
+        )
+        self._db.add(model)
+        await self._db.flush()
+        return _work_photo_to_entity(model)
+
+    async def delete(self, photo_id: uuid.UUID, worker_id: uuid.UUID) -> bool:
+        model = await self._db.get(WorkerWorkPhotoModel, photo_id)
+        if model is None or model.worker_id != worker_id:
+            return False
+        await self._db.delete(model)
+        return True
+
 
 class SqlAlchemyWorkerReferenceRepository(WorkerReferenceRepository):
     def __init__(self, db: AsyncSession) -> None:
@@ -462,10 +513,13 @@ class SqlAlchemyWorkerDirectoryRepository(WorkerDirectoryRepository):
             persons_stmt = select(PersonModel).where(
                 person_can_act_as(RoleEnum.WORKER),
                 PersonModel.id.in_(candidate_ids),
+                PersonModel.frozen_at.is_(None),
             )
         else:
             # Includes people who also hire: one account, both sides.
-            persons_stmt = select(PersonModel).where(person_can_act_as(RoleEnum.WORKER))
+            persons_stmt = select(PersonModel).where(
+                person_can_act_as(RoleEnum.WORKER), PersonModel.frozen_at.is_(None)
+            )
 
         persons_result = await self._db.execute(persons_stmt)
         persons = list(persons_result.scalars().all())
@@ -646,6 +700,8 @@ class SqlAlchemyWorkerDirectoryRepository(WorkerDirectoryRepository):
             for rec in records_result.scalars().all()
         ]
 
+        work_photos = await SqlAlchemyWorkerWorkPhotoRepository(self._db).list_by_worker(worker_id)
+
         primary_suburb = areas[0][0] if areas else person_model.home_suburb
         primary_means = areas[0][1] if areas else None
         service_area_names = list(dict.fromkeys(suburb for suburb, _ in areas))
@@ -679,12 +735,13 @@ class SqlAlchemyWorkerDirectoryRepository(WorkerDirectoryRepository):
             ),
             rating_average=rating_avg,
             rating_count=rating_cnt,
-            is_available=person_model.is_available,
+            is_available=person_model.is_available and person_model.frozen_at is None,
             travel_km=person_model.travel_km,
             travel_means=primary_means,
             service_areas=service_area_names,
             reference_count=int(ref_count),
             recent_work=recent_work,
+            work_photo_urls=[photo.photo_url for photo in work_photos],
             has_police_clearance=_is_police_cleared(vetting),
         )
         return profile, areas

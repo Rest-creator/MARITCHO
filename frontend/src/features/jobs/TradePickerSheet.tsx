@@ -110,7 +110,6 @@ export function TradePickerSheet({
           <div className="eyebrow">{group.title}</div>
           <div className="chip-list" style={{ marginTop: 10 }}>
             {group.skills.map((skill) => {
-              const isAvailable = skill.trade !== null;
               const isSelected = skill.id === pendingId;
               return (
                 <button
@@ -118,12 +117,10 @@ export function TradePickerSheet({
                   type="button"
                   className="chip"
                   aria-pressed={isSelected}
-                  disabled={!isAvailable}
                   onClick={() => setPendingId(skill.id)}
                 >
                   {isSelected && <Icon name="check" size={16} strokeWidth={2.4} />}
                   {skill.label}
-                  {!isAvailable && <span className="chip__soon">SOON</span>}
                 </button>
               );
             })}

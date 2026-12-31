@@ -5,13 +5,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.accounts.domain.entities import Person
 from app.apps.accounts.interface_adapters.dependencies import get_current_user
 from app.apps.media.models import MediaFileModel
+from app.apps.workers.infrastructure.models import WorkerVettingModel, WorkerWorkPhotoModel
 from app.core.database import get_db_session
 from app.core.telemetry import logger
 
@@ -121,6 +122,25 @@ def _response(model: MediaFileModel) -> dict[str, object]:
     }
 
 
+async def _is_shared_work_photo(db: AsyncSession, media_id: uuid.UUID) -> bool:
+    """Evidence of completed work is for clients to see, unless the same file
+    is also an identity document (ADR-010: owner and OPS only)."""
+    url = f"/media/{media_id}"
+    identity_document = exists().where(
+        or_(
+            WorkerVettingModel.id_photo_url == url,
+            WorkerVettingModel.police_clearance_url == url,
+        )
+    )
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(WorkerWorkPhotoModel.media_id == media_id) & ~identity_document
+            )
+        )
+    )
+
+
 @router.get("/{media_id}")
 async def download_media(
     media_id: uuid.UUID,
@@ -128,7 +148,10 @@ async def download_media(
     db: AsyncSession = Depends(get_db_session),
 ) -> FileResponse:
     model = await db.get(MediaFileModel, media_id)
-    if model is None or (model.owner_id != current_user.id and current_user.role.value != "OPS"):
+    if model is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    is_private = model.owner_id != current_user.id and current_user.role.value != "OPS"
+    if is_private and not await _is_shared_work_photo(db, media_id):
         raise HTTPException(status_code=404, detail="Media not found")
     path = (MEDIA_ROOT / model.storage_name).resolve()
     if MEDIA_ROOT not in path.parents or not path.is_file():

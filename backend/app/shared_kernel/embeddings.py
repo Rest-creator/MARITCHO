@@ -408,6 +408,82 @@ _CONCEPT_CLUSTERS: tuple[tuple[str, ...], ...] = (
         "wall",
         "house",
     ),
+    # 16+: extended trades. Stored vectors are fixed at 64 dims with 16 concept
+    # dims, so these hash into the lexical dims (see _activate_concept).
+    # 16: FARM_WORK
+    (
+        "farm",
+        "farming",
+        "farmhand",
+        "crops",
+        "planting",
+        "harvest",
+        "harvesting",
+        "ploughing",
+        "munda",
+    ),
+    # 17: TRENCHING
+    (
+        "trench",
+        "trenches",
+        "trencher",
+        "trenching",
+        "dig",
+        "digging",
+        "excavate",
+    ),
+    # 18: HOUSE_HELP
+    (
+        "housework",
+        "housekeeper",
+        "maid",
+        "cleaner",
+        "clean",
+        "cleaning",
+        "domestic",
+    ),
+    # 19: LAUNDRY
+    (
+        "laundry",
+        "washing",
+        "ironing",
+        "clothes",
+    ),
+    # 20: DOG_WALKING
+    (
+        "dog",
+        "dogs",
+        "pet",
+        "pets",
+    ),
+    # 21: MECHANIC
+    (
+        "mechanic",
+        "engine",
+        "vehicle",
+        "motor",
+        "cars",
+        "service",
+        "gearbox",
+        "brakes",
+        "clutch",
+    ),
+    # 22: PANEL_BEATING
+    (
+        "panelbeater",
+        "panel",
+        "dent",
+        "dents",
+        "spray",
+        "body",
+        "bumper",
+    ),
+    # 23: CAR_WASH
+    (
+        "carwash",
+        "wash",
+        "valet",
+    ),
 )
 
 _TRADE_TO_CLUSTER: dict[TradeEnum, tuple[int, ...]] = {
@@ -423,6 +499,14 @@ _TRADE_TO_CLUSTER: dict[TradeEnum, tuple[int, ...]] = {
     TradeEnum.APPLIANCE_REPAIR: (9, 1),
     TradeEnum.GARDENING: (10,),
     TradeEnum.GENERAL_MAINTENANCE: (11,),
+    TradeEnum.FARM_WORK: (16,),
+    TradeEnum.TRENCHING: (17,),
+    TradeEnum.HOUSE_HELP: (18,),
+    TradeEnum.LAUNDRY: (19,),
+    TradeEnum.DOG_WALKING: (20,),
+    TradeEnum.MECHANIC: (21,),
+    TradeEnum.PANEL_BEATING: (22,),
+    TradeEnum.CAR_WASH: (23,),
 }
 
 
@@ -457,6 +541,14 @@ def _hash_feature(feature: str, weight: float, vector: list[float]) -> None:
     vector[bucket] += sign * weight
 
 
+def _activate_concept(cluster_id: int, weight: float, vector: list[float]) -> None:
+    """Clusters 0-15 own a dimension; later ones share the hashed dimensions."""
+    if cluster_id < _CONCEPT_DIMS:
+        vector[cluster_id] += weight
+    else:
+        _hash_feature(f"concept:{cluster_id}", weight, vector)
+
+
 def _normalize(vector: list[float]) -> list[float]:
     norm = math.sqrt(sum(v * v for v in vector))
     if norm < 1e-9:
@@ -489,7 +581,7 @@ def embed_text(
         if trade_enum is not None:
             clusters = _TRADE_TO_CLUSTER.get(trade_enum, ())
             for idx, cluster_id in enumerate(clusters):
-                vector[cluster_id] += 2.2 if idx == 0 else 0.9
+                _activate_concept(cluster_id, 2.2 if idx == 0 else 0.9, vector)
             _hash_feature(f"trade:{trade_enum.value.lower()}", 1.5, vector)
 
     if suburb:
@@ -514,7 +606,7 @@ def embed_text(
                 ):
                     hits += 0.65
         if hits > 0:
-            vector[cluster_idx] += math.log1p(hits) * 2.5
+            _activate_concept(cluster_idx, math.log1p(hits) * 2.5, vector)
 
     # 2. Lexical + stem + bigram + character trigram hashing (dims 16..63)
     for tok, stem in zip(tokens, stems, strict=False):
@@ -665,91 +757,77 @@ SKILL_CATALOGUE: tuple[SkillCatalogueEntry, ...] = (
     SkillCatalogueEntry(
         id="gardener",
         label="Gardener",
-        trade=None,
+        trade=TradeEnum.GARDENING,
         category="Outdoor & farm",
         description="Gardener gardening garden hedge flowers lawn weeding yard bindu",
     ),
     SkillCatalogueEntry(
         id="grass-cutter",
         label="Grass cutter",
-        trade=None,
+        trade=TradeEnum.GARDENING,
         category="Outdoor & farm",
         description="Grass cutter lawn mowing mower slashing yard uswa",
     ),
     SkillCatalogueEntry(
         id="tree-cutter",
         label="Tree cutter",
-        trade=None,
+        trade=TradeEnum.GARDENING,
         category="Outdoor & farm",
         description="Tree cutter trees branches pruning",
     ),
     SkillCatalogueEntry(
         id="farm-worker",
         label="Farm worker",
-        trade=None,
+        trade=TradeEnum.FARM_WORK,
         category="Outdoor & farm",
         description="Farm worker farming crops planting harvest",
     ),
     SkillCatalogueEntry(
         id="trencher",
         label="Trencher",
-        trade=None,
+        trade=TradeEnum.TRENCHING,
         category="Outdoor & farm",
         description="Trencher trench digging dig",
     ),
     SkillCatalogueEntry(
         id="house-help",
         label="House help",
-        trade=None,
+        trade=TradeEnum.HOUSE_HELP,
         category="Care & household",
         description="House help cleaning clean housework maid",
     ),
     SkillCatalogueEntry(
-        id="baby-sitter",
-        label="Baby sitter",
-        trade=None,
-        category="Care & household",
-        description="Baby sitter babysitting child children nanny",
-    ),
-    SkillCatalogueEntry(
         id="laundry",
         label="Laundry",
-        trade=None,
+        trade=TradeEnum.LAUNDRY,
         category="Care & household",
         description="Laundry washing ironing clothes",
     ),
     SkillCatalogueEntry(
         id="dog-walker",
         label="Dog walker",
-        trade=None,
+        trade=TradeEnum.DOG_WALKING,
         category="Care & household",
         description="Dog walker dogs pets",
     ),
     SkillCatalogueEntry(
-        id="school-run",
-        label="School run driver",
-        trade=None,
-        category="Care & household",
-        description="School run driver driving transport",
-    ),
-    SkillCatalogueEntry(
         id="mechanic",
         label="Motor mechanic",
-        trade=None,
+        trade=TradeEnum.MECHANIC,
         category="Vehicles",
         description="Motor mechanic car engine vehicle service",
     ),
     SkillCatalogueEntry(
         id="panel-beater",
         label="Panel beater",
-        trade=None,
+        trade=TradeEnum.PANEL_BEATING,
         category="Vehicles",
         description="Panel beater dent spray body",
     ),
     SkillCatalogueEntry(
         id="car-washer",
         label="Car washer",
-        trade=None,
+        trade=TradeEnum.CAR_WASH,
         category="Vehicles",
         description="Car washer wash valet",
     ),

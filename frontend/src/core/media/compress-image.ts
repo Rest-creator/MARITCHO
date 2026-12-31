@@ -9,6 +9,10 @@ export const MAX_PHOTO_EDGE = 1280;
 const QUALITY_STEPS = [0.72, 0.6, 0.5] as const;
 /** Try a lower quality until the photo is under this. */
 export const TARGET_PHOTO_BYTES = 400 * 1024;
+/** No photo leaves the phone at or above this, however detailed it is. */
+export const MAX_PHOTO_BYTES = 1024 * 1024;
+const EDGE_STEP = 0.75;
+const MIN_PHOTO_EDGE = 200;
 
 /** Scale `width`×`height` down (never up) so the longer side is at most `maxEdge`. */
 export function fitWithin(
@@ -42,22 +46,26 @@ export async function compressImage(file: Blob): Promise<Blob> {
     throw new Error("That file isn't a photo we can read.");
   });
   try {
-    const size = fitWithin(bitmap.width, bitmap.height);
     const canvas = document.createElement("canvas");
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const context = canvas.getContext("2d");
-    if (context === null) throw new Error("Could not prepare the photo.");
-    context.drawImage(bitmap, 0, 0, size.width, size.height);
+    // One pass is enough for nearly every photo; a smaller redraw is the
+    // fallback that keeps the size limit a guarantee.
+    for (let edge = MAX_PHOTO_EDGE; edge >= MIN_PHOTO_EDGE; edge = Math.round(edge * EDGE_STEP)) {
+      const size = fitWithin(bitmap.width, bitmap.height, edge);
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const context = canvas.getContext("2d");
+      if (context === null) throw new Error("Could not prepare the photo.");
+      context.drawImage(bitmap, 0, 0, size.width, size.height);
 
-    let smallest: Blob | null = null;
-    for (const quality of QUALITY_STEPS) {
-      const blob = await toJpeg(canvas, quality);
-      if (smallest === null || blob.size < smallest.size) smallest = blob;
-      if (blob.size <= TARGET_PHOTO_BYTES) break;
+      let smallest: Blob | null = null;
+      for (const quality of QUALITY_STEPS) {
+        const blob = await toJpeg(canvas, quality);
+        if (smallest === null || blob.size < smallest.size) smallest = blob;
+        if (blob.size <= TARGET_PHOTO_BYTES) break;
+      }
+      if (smallest !== null && smallest.size < MAX_PHOTO_BYTES) return smallest;
     }
-    if (smallest === null) throw new Error("Could not prepare the photo.");
-    return smallest;
+    throw new Error("Could not make that photo small enough to send. Try another one.");
   } finally {
     bitmap.close();
   }

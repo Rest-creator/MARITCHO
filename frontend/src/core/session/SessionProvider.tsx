@@ -83,6 +83,7 @@ async function postSession(input: SessionRequest): Promise<User> {
 
 /** Where each role lands after signing in. */
 export function homeFor(role: User["role"]): string {
+  if (role === "OPS") return "/admin";
   return role === "WORKER" ? "/worker" : "/employer";
 }
 

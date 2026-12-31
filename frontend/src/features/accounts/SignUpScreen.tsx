@@ -134,7 +134,9 @@ export function SignUpScreen({ initialRole, isLogin, isExpired, nextPath = null 
         return;
       }
       if (isLogin) {
-        if (trimmedName !== "") updateServerProfile.mutate({ display_name: trimmedName });
+        // The name kept on this phone may be someone else's: never put it on a staff account.
+        if (trimmedName !== "" && user.role !== "OPS")
+          updateServerProfile.mutate({ display_name: trimmedName });
         router.replace(nextPath ?? homeFor(user.role));
         return;
       }
@@ -262,7 +264,7 @@ export function SignUpScreen({ initialRole, isLogin, isExpired, nextPath = null 
             aria-pressed={role === "WORKER"}
             onClick={() => setRole("WORKER")}
           >
-            I find work
+            Find Work
           </button>
         </div>
 

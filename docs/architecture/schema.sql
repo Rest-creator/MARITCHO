@@ -11,7 +11,9 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TYPE roleenum AS ENUM ('BUYER', 'WORKER', 'OPS', 'AGGREGATOR');
 CREATE TYPE jobstatusenum AS ENUM ('REQUESTED', 'MATCHED', 'BOOKED', 'IN_PROGRESS', 'DISPUTED', 'COMPLETED', 'CANCELLED');
 CREATE TYPE ledgerentrytypeenum AS ENUM ('DEPOSIT_HELD', 'BALANCE_COMMITTED', 'RELEASED', 'REFUNDED');
-CREATE TYPE tradeenum AS ENUM ('PLUMBING', 'ELECTRICAL', 'SOLAR', 'WELDING', 'BUILDING', 'APPLIANCE_REPAIR');
+CREATE TYPE tradeenum AS ENUM ('PLUMBING', 'ELECTRICAL', 'SOLAR', 'WELDING', 'BUILDING', 'APPLIANCE_REPAIR',
+    'GARDENING', 'CARPENTRY', 'PAINTING', 'TILING', 'ROOFING', 'GENERAL_MAINTENANCE',
+    'FARM_WORK', 'TRENCHING', 'HOUSE_HELP', 'LAUNDRY', 'DOG_WALKING', 'MECHANIC', 'PANEL_BEATING', 'CAR_WASH');
 CREATE TYPE disputestatusenum AS ENUM ('OPEN', 'RESOLVED_RETURN_VISIT');
 CREATE TYPE creworderstatusenum AS ENUM ('REQUESTED', 'MATCHED', 'BOOKED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED');
 CREATE TYPE gradeenum AS ENUM ('REGISTERED', 'IDENTIFIED', 'APPRENTICE', 'JOURNEYMAN', 'EXPERT');
@@ -374,3 +376,36 @@ CREATE TABLE reviews (
     CONSTRAINT uq_reviews_job_direction UNIQUE (job_id, direction)
 );
 CREATE INDEX ix_reviews_subject_direction ON reviews (subject_id, direction);
+
+CREATE TABLE media_files (
+    id UUID PRIMARY KEY,
+    owner_id UUID NOT NULL REFERENCES persons(id),
+    idempotency_key VARCHAR(128) NOT NULL,
+    storage_name VARCHAR(255) NOT NULL,
+    content_type VARCHAR(100) NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT uq_media_owner_idempotency UNIQUE (owner_id, idempotency_key)
+);
+
+-- Evidence of works completed: at most 10 per worker, each under 1 MB (enforced in the app).
+CREATE TABLE worker_work_photos (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    worker_id UUID NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+    media_id UUID NOT NULL REFERENCES media_files(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT uq_worker_work_photos_media_id UNIQUE (media_id)
+);
+CREATE INDEX ix_worker_work_photos_worker_id ON worker_work_photos(worker_id);
+
+-- Account freeze (ADR-014)
+ALTER TABLE persons ADD COLUMN frozen_at TIMESTAMP WITH TIME ZONE;
+CREATE TABLE account_actions (
+    id UUID PRIMARY KEY,
+    person_id UUID NOT NULL REFERENCES persons(id),
+    actor_id UUID NOT NULL REFERENCES persons(id),
+    action VARCHAR(20) NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+CREATE INDEX ix_account_actions_person_id ON account_actions(person_id);

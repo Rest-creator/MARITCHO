@@ -16,7 +16,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from app.shared_kernel.embeddings import _CONCEPT_CLUSTERS, _TRADE_TO_CLUSTER
+import pytest
+
+from app.shared_kernel.embeddings import (
+    _CONCEPT_CLUSTERS,
+    _TRADE_TO_CLUSTER,
+    SKILL_CATALOGUE,
+    infer_best_trade,
+)
 from app.shared_kernel.enums import TradeEnum
 
 FRONTEND_TRADES_FILE = (
@@ -89,3 +96,28 @@ def test_frontend_keywords_recognized_by_backend_clusters() -> None:
         "clusters for the same trade (add them to _CONCEPT_CLUSTERS in "
         f"app/shared_kernel/embeddings.py): {missing}"
     )
+
+
+def test_every_listed_skill_can_be_hired_for() -> None:
+    """No "coming soon" skills: each one in the picker has a real trade."""
+    text = FRONTEND_TRADES_FILE.read_text(encoding="utf-8")
+    assert "trade: null" not in text
+    assert [entry.id for entry in SKILL_CATALOGUE if entry.trade is None] == []
+
+
+@pytest.mark.parametrize(
+    ("query", "trade"),
+    [
+        ("grass cutting and garden weeding", TradeEnum.GARDENING),
+        ("planting and harvest on the farm", TradeEnum.FARM_WORK),
+        ("dig a trench", TradeEnum.TRENCHING),
+        ("maid for housework and cleaning", TradeEnum.HOUSE_HELP),
+        ("laundry and ironing clothes", TradeEnum.LAUNDRY),
+        ("walk my dogs", TradeEnum.DOG_WALKING),
+        ("mechanic for car engine", TradeEnum.MECHANIC),
+        ("panel beater to fix a dent", TradeEnum.PANEL_BEATING),
+        ("car wash and valet", TradeEnum.CAR_WASH),
+    ],
+)
+def test_search_finds_the_new_trades(query: str, trade: TradeEnum) -> None:
+    assert infer_best_trade(query)[0] == trade

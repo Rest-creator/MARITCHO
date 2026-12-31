@@ -56,6 +56,7 @@ APP_TABLES = [
     "persons",
     "reviews",
     "media_files",
+    "account_actions",
 ]
 
 

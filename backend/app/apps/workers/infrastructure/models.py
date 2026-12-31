@@ -122,6 +122,22 @@ class WorkerReferenceModel(Base):
     )
 
 
+class WorkerWorkPhotoModel(Base):
+    """Evidence of completed work: a photo from the media store that any
+    signed-in person may open (unlike other uploads, which stay private)."""
+    __tablename__ = "worker_work_photos"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    worker_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    media_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("media_files.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (UniqueConstraint("media_id", name="uq_worker_work_photos_media_id"),)
+
+
 class WorkerVouchModel(Base):
     """A higher-tier ('master') worker vouching for another.
 

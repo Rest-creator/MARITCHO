@@ -716,6 +716,8 @@ class BookJobUseCase:
         # Capability, not mode: someone who also hires can still be booked.
         if worker is None or not worker.acts_as(RoleEnum.WORKER):
             raise ValidationConflictError("worker_id does not refer to a registered worker")
+        if worker.is_frozen:
+            raise ConflictError("This worker isn't available right now. Choose someone else.")
 
         skills = await self._worker_profiles.get_skills_for_worker(worker_id)
         eligibility = evaluate_job_eligibility(

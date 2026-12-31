@@ -6,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.apps.accounts.infrastructure.models import PersonModel
 from app.apps.jobs.domain.entities import (
     JOB_BUSY_STATUSES,
     Dispute,
@@ -39,6 +40,11 @@ from app.shared_kernel.enums import (
     TradeEnum,
 )
 from app.shared_kernel.ports import WorkerAvailabilityPort
+
+# A frozen account's open jobs stay on record but aren't offered to workers (ADR-014).
+_BUYER_NOT_FROZEN = JobModel.buyer_id.not_in(
+    select(PersonModel.id).where(PersonModel.frozen_at.is_not(None))
+)
 
 
 def _job_to_entity(model: JobModel) -> Job:
@@ -232,6 +238,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
             .where(
                 JobModel.trade == trade,
                 JobModel.status.in_((JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED)),
+                _BUYER_NOT_FROZEN,
             )
             .order_by(JobModel.created_at.desc())
         )
@@ -249,6 +256,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         stmt = select(JobModel, distance_expr.label("cosine_distance")).where(
             JobModel.status.in_((JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED)),
             JobModel.problem_embedding.is_not(None),
+            _BUYER_NOT_FROZEN,
         )
         if trades:
             stmt = stmt.where(JobModel.trade.in_(list(trades)))

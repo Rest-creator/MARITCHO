@@ -1,6 +1,6 @@
 from fastapi import HTTPException, status
 
-from app.apps.accounts.domain.entities import Person
+from app.apps.accounts.domain.entities import FROZEN_ACCOUNT_MESSAGE, Person
 from app.apps.accounts.domain.repositories import PersonRepository
 from app.core.security import hash_password, verify_password
 from app.shared_kernel.enums import RoleEnum
@@ -48,4 +48,9 @@ class SignInUseCase:
             raise credentials_exception
         if not verify_password(password, person.password_hash):
             raise credentials_exception
+        # Only after the password matches, so nobody else can probe the status.
+        if person.is_frozen:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail=FROZEN_ACCOUNT_MESSAGE
+            )
         return person

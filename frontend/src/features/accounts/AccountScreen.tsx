@@ -48,6 +48,7 @@ import {
   useVouchForWorker,
   useWorkerVetting,
 } from "@/features/workers/hooks";
+import { WorkPhotosCard } from "@/features/workers/WorkPhotosCard";
 import {
   MAX_TRAVEL_KM,
   MIN_TRAVEL_KM,
@@ -1019,6 +1020,8 @@ export function AccountScreen({ tabBar }: Props) {
                 </button>
               </form>
             </div>
+
+            <WorkPhotosCard />
 
             {/* Step 3: Peer Vouches */}
             <div

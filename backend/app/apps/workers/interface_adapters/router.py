@@ -17,30 +17,37 @@ from app.apps.workers.domain.entities import (
     WorkerReference,
     WorkerVettingView,
     WorkerVouch,
+    WorkerWorkPhoto,
 )
 from app.apps.workers.domain.services import (
     AddReferenceUseCase,
+    AddWorkPhotoUseCase,
     GetStandingUseCase,
     GetVettingViewUseCase,
     GetWorkerPublicProfileUseCase,
     ListMyReferencesUseCase,
     ListMyServiceAreasUseCase,
     ListMySkillsUseCase,
+    ListMyWorkPhotosUseCase,
     ListNearbyWorkersUseCase,
     RegisterServiceAreaUseCase,
     RegisterSkillUseCase,
+    RemoveWorkPhotoUseCase,
     SubmitIdPhotoUseCase,
     SubmitPoliceClearanceUseCase,
     VouchForWorkerUseCase,
 )
 from app.apps.workers.interface_adapters.dependencies import (
     get_add_reference_use_case,
+    get_add_work_photo_use_case,
     get_list_my_references_use_case,
     get_list_my_service_areas_use_case,
     get_list_my_skills_use_case,
+    get_list_my_work_photos_use_case,
     get_list_nearby_workers_use_case,
     get_register_service_area_use_case,
     get_register_skill_use_case,
+    get_remove_work_photo_use_case,
     get_standing_use_case,
     get_submit_id_photo_use_case,
     get_submit_police_clearance_use_case,
@@ -63,6 +70,8 @@ from app.apps.workers.interface_adapters.schemas import (
     WorkerProfileOut,
     WorkerSummaryOut,
     WorkerVettingOut,
+    WorkPhotoCreate,
+    WorkPhotoOut,
 )
 from app.core.database import get_db_session
 from app.core.pagination import Pagination, pagination_params
@@ -190,6 +199,41 @@ async def list_my_references(
     use_case: ListMyReferencesUseCase = Depends(get_list_my_references_use_case),
 ) -> Sequence[WorkerReference]:
     return await use_case.execute(current_user.id, limit=pagination.limit, offset=pagination.offset)
+
+
+@router.get("/work-photos", response_model=list[WorkPhotoOut])
+async def list_my_work_photos(
+    current_user: Person = Depends(RequireRole([RoleEnum.WORKER])),
+    use_case: ListMyWorkPhotosUseCase = Depends(get_list_my_work_photos_use_case),
+) -> Sequence[WorkerWorkPhoto]:
+    return await use_case.execute(current_user.id)
+
+
+@router.post("/work-photos", response_model=WorkPhotoOut, status_code=status.HTTP_201_CREATED)
+async def add_work_photo(
+    payload: WorkPhotoCreate,
+    current_user: Person = Depends(RequireRole([RoleEnum.WORKER])),
+    use_case: AddWorkPhotoUseCase = Depends(get_add_work_photo_use_case),
+) -> WorkerWorkPhoto:
+    """Show an uploaded photo as evidence of completed work: the worker's own
+    `/media/{id}`, under 1 MB, at most 10 per worker."""
+    with tracer.start_as_current_span("workers.add_work_photo") as span:
+        span.set_attribute("worker.id", str(current_user.id))
+        photo = await use_case.execute(current_user.id, payload.photo_url)
+        logger.info(f"Work photo added by worker={current_user.id} photo={photo.id}")
+        return photo
+
+
+@router.delete("/work-photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_work_photo(
+    photo_id: uuid.UUID,
+    current_user: Person = Depends(RequireRole([RoleEnum.WORKER])),
+    use_case: RemoveWorkPhotoUseCase = Depends(get_remove_work_photo_use_case),
+) -> None:
+    with tracer.start_as_current_span("workers.remove_work_photo") as span:
+        span.set_attribute("worker.id", str(current_user.id))
+        await use_case.execute(current_user.id, photo_id)
+        logger.info(f"Work photo removed by worker={current_user.id} photo={photo_id}")
 
 
 @router.post("/vouches", response_model=VouchOut, status_code=status.HTTP_201_CREATED)

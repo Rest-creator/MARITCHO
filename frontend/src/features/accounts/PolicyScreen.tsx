@@ -84,7 +84,7 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
     bullets: [
       "Account details: Your name, Zimbabwean mobile number (+263), password (stored as a secure cryptographic hash), and optional next-of-kin emergency contact number.",
       "Location details: Your suburb, street address, landmark directions, and optional device GPS coordinates when you tap 'Use my location'.",
-      "Work & vetting records: Trade skills, photos of past work, job offers, signed-off job history, National ID photo, Police Clearance certificate image, and client reference contacts.",
+      "Work & vetting records: Trade skills, photos of past work (up to 10, shown to signed-in Maritcho users on your profile), job offers, signed-off job history, National ID photo, Police Clearance certificate image, and client reference contacts.",
     ],
   },
   {

@@ -109,7 +109,7 @@ export function validatePostJob(
   pricingMode: PricingMode = "NEGOTIABLE",
   budget: string = "",
 ): string | null {
-  if (skill === null || skill.trade === null) return "Pick who you need first.";
+  if (skill === null) return "Pick who you need first.";
   if (description.trim().length < 5)
     return "Say a few words about the job — or tap the mic and say it.";
   if (location.suburb.trim() === "" || location.address.trim() === "")
@@ -201,9 +201,7 @@ function PostJobForm({
       .map((hit) => findSkill(hit.id))
       .filter(
         (item): item is SkillOption =>
-          item !== undefined &&
-          item.trade !== null &&
-          !localPredictions.some((local) => local.id === item.id),
+          item !== undefined && !localPredictions.some((local) => local.id === item.id),
       ),
   ].slice(0, 6);
   const allSuburbs = mergeSuburbs(suburbs.data);
@@ -273,7 +271,7 @@ function PostJobForm({
   async function submit(isWithoutPhoto: boolean): Promise<void> {
     const problem = validatePostJob(effectiveSkill, description, location, pricingMode, budget);
     setFormError(problem);
-    if (problem !== null || effectiveSkill === null || effectiveSkill.trade === null) return;
+    if (problem !== null || effectiveSkill === null) return;
 
     const photoUrl = isWithoutPhoto ? undefined : await photoUrlFor(photos[0]);
     if (photoUrl === "failed") return;

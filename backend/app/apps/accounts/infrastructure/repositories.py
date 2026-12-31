@@ -22,6 +22,7 @@ def person_from_model(model: PersonModel) -> Person:
         travel_km=model.travel_km,
         home_suburb=model.home_suburb,
         password_hash=model.password_hash,
+        frozen_at=model.frozen_at,
         roles=_roles_from_storage(model.roles),
     )
 

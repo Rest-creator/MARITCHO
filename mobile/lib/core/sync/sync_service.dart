@@ -221,7 +221,7 @@ class SyncService {
       return const RetryLater('Maritcho is busy.', after: Duration(minutes: 5));
     }
     if (status >= 500) {
-      return const RetryLater('Maritcho is having trouble. Trying again soon.');
+      return const RetryLater('Maritcho is having trouble. We will keep trying.');
     }
     return Rejected(
       _detailOf(error) ?? 'Maritcho could not accept this (error $status).',

@@ -2,12 +2,14 @@ import { MutationCache, QueryCache, QueryClient, type QueryKey } from "@tanstack
 
 import {
   addReference,
+  addWorkPhoto,
   bookJob,
   completeJob,
   createJob,
   raiseDispute,
   registerServiceArea,
   registerSkill,
+  removeWorkPhoto,
   respondToDispute,
   sendMessage,
   submitIdPhoto,
@@ -53,12 +55,13 @@ function notifyUnauthorized(error: unknown): void {
 /**
  * A signed-out (`null`) session is never written to the device: restoring a
  * stale `null` right after signing in would bounce the person back to sign-up.
- * A signed-in session *is* kept, so the app still opens offline.
+ * A signed-in session *is* kept, so the app still opens offline. Admin data is
+ * other people's details, so it never touches the device's storage.
  */
 export function shouldPersistQuery(queryKey: QueryKey, data: unknown): boolean {
   const isSession =
     queryKey.length === queryKeys.session.length && queryKey[0] === queryKeys.session[0];
-  return !(isSession && data === null);
+  return queryKey[0] !== "admin" && !(isSession && data === null);
 }
 
 export function shouldRetry(failureCount: number, error: unknown): boolean {
@@ -194,6 +197,12 @@ export function createQueryClient(): QueryClient {
     queryKeys.vetting,
     queryKeys.standing,
     queryKeys.screens,
+  ]);
+  registerReplayable<string>(client, mutationKeys.addWorkPhoto, addWorkPhoto, () => [
+    queryKeys.workPhotos,
+  ]);
+  registerReplayable<string>(client, mutationKeys.removeWorkPhoto, removeWorkPhoto, () => [
+    queryKeys.workPhotos,
   ]);
   registerReplayable<VouchForWorkerInput>(
     client,

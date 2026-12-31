@@ -30,6 +30,7 @@ import {
   reviewPageSchema,
   reviewSchema,
   workerWorkScreenSchema,
+  workPhotoSchema,
   type Dispute,
   type Job,
   type JobOffer,
@@ -55,6 +56,7 @@ import {
   type Trade,
   type User,
   type Vouch,
+  type WorkPhoto,
   type WorkerHomeScreen,
   type WorkerProfile,
   type WorkerSummary,
@@ -457,6 +459,25 @@ export function addReference(input: AddReferenceInput): Promise<Reference> {
     method: "POST",
     body: input,
     schema: referenceSchema,
+  });
+}
+
+export function fetchWorkPhotos(): Promise<WorkPhoto[]> {
+  return apiRequest("/workers/me/work-photos", { schema: z.array(workPhotoSchema) });
+}
+
+/** Show an uploaded photo (`/media/{id}`) as evidence of completed work. */
+export function addWorkPhoto(photoUrl: string): Promise<WorkPhoto> {
+  return apiRequest("/workers/me/work-photos", {
+    method: "POST",
+    body: { photo_url: photoUrl },
+    schema: workPhotoSchema,
+  });
+}
+
+export function removeWorkPhoto(photoId: string): Promise<void> {
+  return apiRequest(`/workers/me/work-photos/${encodeURIComponent(photoId)}`, {
+    method: "DELETE",
   });
 }
 

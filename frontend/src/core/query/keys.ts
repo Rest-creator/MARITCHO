@@ -24,11 +24,16 @@ export const queryKeys = {
   standing: ["workers", "standing"] as const,
   vetting: ["workers", "vetting"] as const,
   references: ["workers", "references"] as const,
+  workPhotos: ["workers", "work-photos"] as const,
   nearbyWorkers: (suburb: string = "", trade: string = "", query: string = "") =>
     ["workers", "directory", suburb, trade, query] as const,
   workerProfile: (workerId: string, suburb: string = "") =>
     ["workers", "profile", workerId, suburb] as const,
   suburbs: ["suburbs"] as const,
+  /** Staff-only reads. Never saved to the device (see shouldPersistQuery). */
+  adminAnalytics: (days: number) => ["admin", "analytics", days] as const,
+  adminUsers: (filters: Record<string, string | number>) => ["admin", "users", filters] as const,
+  adminUser: (userId: string) => ["admin", "user", userId] as const,
   mediaUploads: ["media", "uploads-available"] as const,
   /** Screen bundles; under "jobs" so any job change can refresh them too. */
   screens: ["jobs", "screen"] as const,
@@ -58,5 +63,7 @@ export const mutationKeys = {
   submitIdPhoto: ["submitIdPhoto"] as const,
   submitPoliceClearance: ["submitPoliceClearance"] as const,
   addReference: ["addReference"] as const,
+  addWorkPhoto: ["addWorkPhoto"] as const,
+  removeWorkPhoto: ["removeWorkPhoto"] as const,
   vouchForWorker: ["vouchForWorker"] as const,
 };

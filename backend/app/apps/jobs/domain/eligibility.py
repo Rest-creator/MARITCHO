@@ -39,6 +39,14 @@ _TRADE_LABELS: dict[TradeEnum, str] = {
     TradeEnum.TILING: "tiling",
     TradeEnum.ROOFING: "roofing",
     TradeEnum.GENERAL_MAINTENANCE: "general maintenance",
+    TradeEnum.FARM_WORK: "farm work",
+    TradeEnum.TRENCHING: "trenching",
+    TradeEnum.HOUSE_HELP: "house help",
+    TradeEnum.LAUNDRY: "laundry",
+    TradeEnum.DOG_WALKING: "dog walking",
+    TradeEnum.MECHANIC: "motor mechanics",
+    TradeEnum.PANEL_BEATING: "panel beating",
+    TradeEnum.CAR_WASH: "car washing",
 }
 
 
