@@ -66,10 +66,7 @@ class JobsRepository {
     return _call(() async {
       final response = await _dio.post<Map<String, dynamic>>(
         '/jobs/$jobId/book',
-        data: {
-          'worker_id': workerId,
-          'currency': currency,
-        },
+        data: {'worker_id': workerId, 'currency': currency},
       );
       return Job.fromJson(response.data!);
     });

@@ -203,10 +203,7 @@ void main() {
       await cubit.loadMatches('job-1');
       expect(cubit.state, isA<ApplicantsLoaded>());
 
-      await cubit.hireWorker(
-        jobId: 'job-1',
-        workerId: 'worker-1',
-      );
+      await cubit.hireWorker(jobId: 'job-1', workerId: 'worker-1');
       expect(cubit.state, isA<ApplicantsBooked>());
       await cubit.close();
     });

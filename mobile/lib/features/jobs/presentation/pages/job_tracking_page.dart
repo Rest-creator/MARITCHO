@@ -83,9 +83,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
           if (state is JobTrackingSuccess) {
             _submitPostCompletionReview();
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Job confirmed done.'),
-              ),
+              const SnackBar(content: Text('Job confirmed done.')),
             );
             Navigator.of(context).popUntil((route) => route.isFirst);
           } else if (state is JobTrackingFailure) {
@@ -189,9 +187,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                             });
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text(
-                                  'The worker has been told.',
-                                ),
+                                content: Text('The worker has been told.'),
                               ),
                             );
                           },
@@ -221,7 +217,9 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                     ),
                   ),
                 ] else ...[
-                  const Text('The worker confirms the price on site. Pay them once the work is done.'),
+                  const Text(
+                    'The worker confirms the price on site. Pay them once the work is done.',
+                  ),
                 ],
               ],
             ),
