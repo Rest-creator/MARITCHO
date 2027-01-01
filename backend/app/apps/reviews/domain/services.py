@@ -1,6 +1,6 @@
 """Use cases for two-way reviews (ADR-011).
 
-- Both sides of a completed job may review the other, within 14 days of
+- Both sides of a completed job or crew job may review the other, within 14 days of
   sign-off.
 - A review stays hidden (double-blind) until the other side has reviewed
   too, or the window closes, so neither can retaliate after reading the
@@ -13,13 +13,13 @@ import uuid
 from collections.abc import Sequence
 
 from app.apps.reviews.domain.entities import (
-    JobReviewContext,
-    JobReviews,
     ReportedReview,
     Review,
+    ReviewContext,
     ReviewPage,
+    WorkReviews,
 )
-from app.apps.reviews.domain.repositories import JobReviewContextPort, ReviewRepository
+from app.apps.reviews.domain.repositories import ReviewContextPort, ReviewRepository
 from app.apps.reviews.domain.rules import (
     MAX_TAGS,
     invalid_tags,
@@ -37,9 +37,10 @@ from app.core.exceptions import (
 from app.shared_kernel.clock import utcnow
 from app.shared_kernel.enums import ReviewDirectionEnum, ReviewTagEnum
 from app.shared_kernel.unit_of_work import UnitOfWork
+from app.shared_kernel.work import WorkRef
 
 
-def _direction_for(context: JobReviewContext, person_id: uuid.UUID) -> ReviewDirectionEnum:
+def _direction_for(context: ReviewContext, person_id: uuid.UUID) -> ReviewDirectionEnum:
     if person_id == context.buyer_id:
         return ReviewDirectionEnum.BUYER_TO_WORKER
     if context.worker_id is not None and person_id == context.worker_id:
@@ -49,9 +50,9 @@ def _direction_for(context: JobReviewContext, person_id: uuid.UUID) -> ReviewDir
 
 
 async def _party_context(
-    jobs: JobReviewContextPort, job_id: uuid.UUID, person_id: uuid.UUID
-) -> tuple[JobReviewContext, ReviewDirectionEnum]:
-    context = await jobs.get(job_id)
+    contexts: ReviewContextPort, work: WorkRef, person_id: uuid.UUID
+) -> tuple[ReviewContext, ReviewDirectionEnum]:
+    context = await contexts.get(work)
     if context is None:
         raise NotFoundError("Job not found")
     return context, _direction_for(context, person_id)
@@ -59,22 +60,22 @@ async def _party_context(
 
 class SubmitReviewUseCase:
     def __init__(
-        self, reviews: ReviewRepository, jobs: JobReviewContextPort, uow: UnitOfWork
+        self, reviews: ReviewRepository, contexts: ReviewContextPort, uow: UnitOfWork
     ) -> None:
         self._reviews = reviews
-        self._jobs = jobs
+        self._contexts = contexts
         self._uow = uow
 
     async def execute(
         self,
         *,
-        job_id: uuid.UUID,
+        work: WorkRef,
         author_id: uuid.UUID,
         rating: int,
         tags: list[ReviewTagEnum],
         comment: str | None,
     ) -> Review:
-        context, direction = await _party_context(self._jobs, job_id, author_id)
+        context, direction = await _party_context(self._contexts, work, author_id)
         if not context.is_completed or context.worker_id is None:
             raise ConflictError("Job must be completed before review")
         now = utcnow()
@@ -91,7 +92,7 @@ class SubmitReviewUseCase:
         if wrong:
             raise ValidationConflictError(f"These tags don't fit this review: {', '.join(wrong)}")
 
-        existing = await self._reviews.for_job(job_id)
+        existing = await self._reviews.for_work(work)
         if any(review.direction == direction for review in existing):
             raise ConflictError("Job already reviewed")
         counterpart = next(
@@ -105,7 +106,7 @@ class SubmitReviewUseCase:
         )
         review = Review(
             id=uuid.uuid4(),
-            job_id=job_id,
+            work=work,
             direction=direction,
             author_id=author_id,
             subject_id=subject_id,
@@ -128,21 +129,22 @@ class SubmitReviewUseCase:
         return review
 
 
-class GetJobReviewsUseCase:
-    def __init__(self, reviews: ReviewRepository, jobs: JobReviewContextPort) -> None:
+class GetWorkReviewsUseCase:
+    def __init__(self, reviews: ReviewRepository, contexts: ReviewContextPort) -> None:
         self._reviews = reviews
-        self._jobs = jobs
+        self._contexts = contexts
 
-    async def execute(self, *, job_id: uuid.UUID, person_id: uuid.UUID) -> JobReviews:
-        context, direction = await _party_context(self._jobs, job_id, person_id)
+    async def execute(self, *, work: WorkRef, person_id: uuid.UUID) -> WorkReviews:
+        context, direction = await _party_context(self._contexts, work, person_id)
         now = utcnow()
         closes_at = window_closes_at(context.signed_off_at or now) if context.is_completed else None
-        existing = await self._reviews.for_job(job_id)
+        existing = await self._reviews.for_work(work)
         mine = next((review for review in existing if review.direction == direction), None)
         theirs = next((review for review in existing if review.direction != direction), None)
         is_theirs_visible = theirs is not None and theirs.is_visible(now)
-        return JobReviews(
-            job_id=job_id,
+        return WorkReviews(
+            job_id=work.job_id,
+            crew_order_id=work.crew_order_id,
             my_direction=direction,
             window_closes_at=closes_at,
             can_review=(
@@ -183,12 +185,12 @@ class GetClientReviewsForJobUseCase:
     """Lets a worker judge a client before offering, without revealing who
     the client is (OpenJobOut hides buyer_id until booking)."""
 
-    def __init__(self, jobs: JobReviewContextPort, list_reviews: ListReviewsAboutUseCase) -> None:
-        self._jobs = jobs
+    def __init__(self, contexts: ReviewContextPort, list_reviews: ListReviewsAboutUseCase) -> None:
+        self._contexts = contexts
         self._list = list_reviews
 
     async def execute(self, *, job_id: uuid.UUID, limit: int) -> ReviewPage:
-        context = await self._jobs.get(job_id)
+        context = await self._contexts.get(WorkRef(job_id=job_id))
         if context is None:
             raise NotFoundError("Job not found")
         return await self._list.execute(

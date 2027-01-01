@@ -26,10 +26,10 @@ async def _create_matched_job(client, buyer, worker_factory):
     return job, worker
 
 
-async def _book(client, buyer, job, worker, deposit_amount="50.00"):
+async def _book(client, buyer, job, worker):
     return await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": deposit_amount},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
 
@@ -39,7 +39,7 @@ async def test_full_lifecycle_creates_correct_ledger_and_record(
 ):
     job, worker = await _create_matched_job(client, buyer, worker_factory)
 
-    book_response = await _book(client, buyer, job, worker, deposit_amount="50.00")
+    book_response = await _book(client, buyer, job, worker)
     assert book_response.status_code == 200
     booked = book_response.json()
     assert booked["status"] == "BOOKED"
@@ -74,8 +74,8 @@ async def test_full_lifecycle_creates_correct_ledger_and_record(
     )
     entries = ledger_response.json()
     by_type = {e["entry_type"]: Decimal(e["amount"]) for e in entries}
-    assert by_type["DEPOSIT_HELD"] == Decimal("50.00")
-    assert by_type["BALANCE_COMMITTED"] == Decimal("150.00")
+    assert "DEPOSIT_HELD" not in by_type
+    assert by_type["BALANCE_COMMITTED"] == Decimal("200.00")
     assert by_type["RELEASED"] == Decimal("200.00")
 
     record_response = await client.get(
@@ -195,7 +195,7 @@ async def test_quote_requires_booked_status(client, buyer, worker_factory, db_se
 
 async def test_quote_splits_into_labor_and_materials(client, buyer, worker_factory):
     job, worker = await _create_matched_job(client, buyer, worker_factory)
-    await _book(client, buyer, job, worker, deposit_amount="50.00")
+    await _book(client, buyer, job, worker)
 
     response = await client.post(
         f"/jobs/{job['id']}/quote",
@@ -212,7 +212,7 @@ async def test_quote_splits_into_labor_and_materials(client, buyer, worker_facto
 
 async def test_quote_rejects_negative_materials_amount(client, buyer, worker_factory):
     job, worker = await _create_matched_job(client, buyer, worker_factory)
-    await _book(client, buyer, job, worker, deposit_amount="50.00")
+    await _book(client, buyer, job, worker)
 
     response = await client.post(
         f"/jobs/{job['id']}/quote",
@@ -223,17 +223,24 @@ async def test_quote_rejects_negative_materials_amount(client, buyer, worker_fac
     assert response.status_code == 422
 
 
-async def test_quote_rejects_amount_not_exceeding_deposit(client, buyer, worker_factory):
+async def test_a_deposit_sent_by_an_older_app_is_ignored(client, buyer, worker_factory):
     job, worker = await _create_matched_job(client, buyer, worker_factory)
-    await _book(client, buyer, job, worker, deposit_amount="50.00")
+    booked = await client.post(
+        f"/jobs/{job['id']}/book",
+        json={"worker_id": str(worker.id), "deposit_amount": "50.00"},
+        headers=auth_headers(buyer),
+    )
+    assert booked.status_code == 200
+    url = f"/jobs/{job['id']}/ledger"
+    assert (await client.get(url, headers=auth_headers(buyer))).json() == []
 
-    response = await client.post(
+    # Cheaper than that deposit: no longer refused.
+    quote = await client.post(
         f"/jobs/{job['id']}/quote",
-        json={"labor_amount": "50.00", "materials_amount": "0.00"},
+        json={"labor_amount": "20.00", "materials_amount": "0.00"},
         headers=auth_headers(worker),
     )
-
-    assert response.status_code == 422
+    assert quote.status_code == 200
 
 
 async def test_complete_requires_buyer(client, buyer, worker_factory):

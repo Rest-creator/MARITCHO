@@ -14,7 +14,7 @@ from app.apps.accounts.infrastructure.activity_repository import SqlAlchemyActiv
 from app.apps.accounts.infrastructure.models import ActivityDayModel, PersonModel
 from app.apps.jobs.domain.entities import DisputeStatusEnum, JobStatusEnum
 from app.apps.jobs.infrastructure.models import DisputeModel, JobModel, JobOfferModel
-from app.apps.media.models import MediaFileModel
+from app.apps.media.infrastructure.models import MediaFileModel
 from app.apps.workers.infrastructure.models import (
     ServiceAreaModel,
     SkillModel,
@@ -165,7 +165,7 @@ async def test_frozen_worker_cannot_be_found_or_booked(client, db_session, ops_u
         assert str(worker.id) not in directory.text
     booked = await client.post(
         f"/jobs/{job.id}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": "5.00", "currency": "USD"},
+        json={"worker_id": str(worker.id), "currency": "USD"},
         headers=_auth(buyer),
     )
     assert booked.status_code == 409
@@ -436,7 +436,7 @@ async def test_visit_day_is_zimbabwean_and_failures_do_not_break_requests(db_ses
 async def test_staff_do_not_keep_copies_of_identity_photos(
     client, db_session, ops_user, worker, tmp_path, monkeypatch
 ):
-    monkeypatch.setattr("app.apps.media.router.MEDIA_ROOT", tmp_path.resolve())
+    monkeypatch.setattr("app.apps.media.infrastructure.storage.MEDIA_ROOT", tmp_path.resolve())
     (tmp_path / "id.jpg").write_bytes(b"photo")
     media = MediaFileModel(
         id=uuid.uuid4(),

@@ -12,6 +12,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 
 
@@ -62,6 +63,10 @@ class Job:
     updated_at: datetime | None = None
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    # Only workers with this check may take it (Premium).
+    required_check: WorkerCheckEnum | None = None
+    # Maritcho's commission, fixed when the worker is hired; None means no charge.
+    commission_percent: Decimal | None = None
 
 
 @dataclass
@@ -183,6 +188,7 @@ class OpenJobCandidate:
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     similarity_score: float | None = None
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    is_premium: bool = False
 
 
 @dataclass

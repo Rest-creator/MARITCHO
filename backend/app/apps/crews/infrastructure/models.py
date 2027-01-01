@@ -34,6 +34,8 @@ class CrewMemberModel(Base):
         primary_key=True,
         index=True,
     )
+    # NULL while it is still an invitation the worker hasn't answered.
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CrewOrderModel(Base):
@@ -60,6 +62,9 @@ class CrewOrderModel(Base):
     materials_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     quote_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     completion_note: Mapped[str | None] = mapped_column(Text)
+    # The last booked crew said no; cleared when another crew is booked.
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow
     )

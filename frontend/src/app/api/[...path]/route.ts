@@ -1,11 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  MAX_UPLOAD_BYTES,
-  backendFetch,
-  isProxyPathAllowed,
-  readAccessToken,
-} from "@/server/backend";
+import { MAX_UPLOAD_BYTES, backendFetch, readAccessToken } from "@/server/backend";
+import { isProxyPathAllowed } from "@/server/proxy-policy";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 

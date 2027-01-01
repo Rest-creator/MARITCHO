@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { JobReviews, Review, ReviewSummary } from "@/core/api/schemas";
+import type { Review, ReviewSummary, WorkReviews } from "@/core/api/schemas";
 import {
-  jobReviewStatus,
+  workReviewStatus,
   ratingHeadline,
   tagLabels,
   tagsFromLabels,
@@ -16,6 +16,7 @@ function summary(overrides: Partial<ReviewSummary>): ReviewSummary {
 const REVIEW: Review = {
   id: "8b0f0c3e-1111-4222-8333-444455556666",
   job_id: "9c1a2b3d-1111-4222-8333-444455556666",
+  crew_order_id: null,
   direction: "BUYER_TO_WORKER",
   rating: 5,
   tags: ["ON_TIME"],
@@ -28,9 +29,10 @@ const REVIEW: Review = {
   replied_at: null,
 };
 
-function jobReviews(overrides: Partial<JobReviews>): JobReviews {
+function jobReviews(overrides: Partial<WorkReviews>): WorkReviews {
   return {
     job_id: REVIEW.job_id,
+    crew_order_id: null,
     my_direction: "BUYER_TO_WORKER",
     window_closes_at: "2026-12-04T10:00:00Z",
     can_review: true,
@@ -78,14 +80,14 @@ describe("tags", () => {
   });
 });
 
-describe("jobReviewStatus", () => {
+describe("workReviewStatus", () => {
   it("explains that a lone review waits for the other side", () => {
-    const status = jobReviewStatus(jobReviews({ mine: REVIEW, can_review: false }), "Tendai");
+    const status = workReviewStatus(jobReviews({ mine: REVIEW, can_review: false }), "Tendai");
     expect(status).toContain("Your review is shared when Tendai reviews you too");
   });
 
   it("nudges the person whose review is the missing one", () => {
-    const status = jobReviewStatus(jobReviews({ is_theirs_waiting: true }), "the client");
+    const status = workReviewStatus(jobReviews({ is_theirs_waiting: true }), "the client");
     expect(status).toBe("the client has reviewed you. Leave yours to see what they said.");
   });
 
@@ -95,11 +97,11 @@ describe("jobReviewStatus", () => {
       theirs: { ...REVIEW, direction: "WORKER_TO_BUYER" },
       can_review: false,
     });
-    expect(jobReviewStatus(both, "Tendai")).toBeNull();
+    expect(workReviewStatus(both, "Tendai")).toBeNull();
   });
 
   it("says when the window has passed", () => {
-    expect(jobReviewStatus(jobReviews({ can_review: false }), "Tendai")).toBe(
+    expect(workReviewStatus(jobReviews({ can_review: false }), "Tendai")).toBe(
       "The time to review this job has passed.",
     );
   });

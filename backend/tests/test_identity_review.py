@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.apps.media import router as media_router
+from app.apps.media.infrastructure import storage as media_storage
 from app.apps.workers.domain.identity import (
     hash_id_number,
     media_id_from_url,
@@ -23,7 +23,7 @@ ID_NUMBER = "08-2047823 Q 29"
 @pytest.fixture(autouse=True)
 def media_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "media"
-    monkeypatch.setattr(media_router, "MEDIA_ROOT", root)
+    monkeypatch.setattr(media_storage, "MEDIA_ROOT", root)
     return root
 
 

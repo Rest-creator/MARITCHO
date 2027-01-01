@@ -9,6 +9,7 @@ from app.apps.crews.domain.repositories import (
 from app.shared_kernel.enums import DistanceBandEnum
 from app.shared_kernel.geo import BAND_RANK, classify_distance
 from app.shared_kernel.ports import (
+    CommissionPort,
     SuburbLookupPort,
     WorkerAvailabilityPort,
     WorkerMatchingProfilePort,
@@ -44,6 +45,7 @@ class CrewMatchingService:
         worker_profiles: WorkerMatchingProfilePort,
         worker_availability: WorkerAvailabilityPort,
         suburbs: SuburbLookupPort,
+        commission: CommissionPort,
     ) -> None:
         self._crews = crews
         self._crew_members = crew_members
@@ -51,14 +53,25 @@ class CrewMatchingService:
         self._worker_profiles = worker_profiles
         self._worker_availability = worker_availability
         self._suburbs = suburbs
+        self._commission = commission
 
     async def find_top_candidates(self, order: CrewOrder) -> list[CrewMatchCandidate]:
-        crews = await self._crews.list_all()
+        return (await self._rank(order))[:MAX_CREW_CANDIDATES]
+
+    async def can_fill(self, order: CrewOrder, crew_id: uuid.UUID) -> bool:
+        """Whether this crew still qualifies, e.g. at the moment it is booked."""
+        return any(candidate.crew_id == crew_id for candidate in await self._rank(order))
+
+    async def _rank(self, order: CrewOrder) -> list[CrewMatchCandidate]:
+        bookable = await self._crews.list_bookable(exclude_lead_id=order.buyer_id)
+        # The leader is the one who pays the commission.
+        owing_lead_ids = await self._commission.get_blocked_ids({crew.lead_id for crew in bookable})
+        crews = [crew for crew in bookable if crew.lead_id not in owing_lead_ids]
         if not crews:
             return []
 
         crew_ids = [crew.id for crew in crews]
-        member_ids_by_crew = await self._crew_members.list_worker_ids_by_crews(crew_ids)
+        member_ids_by_crew = await self._crew_members.list_accepted_ids_by_crews(crew_ids)
         all_worker_ids: set[uuid.UUID] = {
             worker_id for worker_ids in member_ids_by_crew.values() for worker_id in worker_ids
         }
@@ -130,4 +143,4 @@ class CrewMatchingService:
             ranked.append(((best_band_rank, -len(qualifying)), candidate))
 
         ranked.sort(key=lambda pair: pair[0])
-        return [candidate for _, candidate in ranked[:MAX_CREW_CANDIDATES]]
+        return [candidate for _, candidate in ranked]

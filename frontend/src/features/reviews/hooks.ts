@@ -2,19 +2,19 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tan
 
 import {
   fetchClientReviewsForJob,
-  fetchJobReviews,
   fetchWorkerReviews,
+  fetchWorkReviews,
   replyToReview,
   reportReview,
 } from "@/core/api/endpoints";
-import type { JobReviews, Review, ReviewPage } from "@/core/api/schemas";
+import type { Review, ReviewPage, WorkReviews } from "@/core/api/schemas";
+import { type WorkRef, workPath } from "@/core/api/work";
 import { queryKeys } from "@/core/query/keys";
 
-export function useJobReviews(jobId: string, enabled: boolean = true): UseQueryResult<JobReviews> {
+export function useWorkReviews(work: WorkRef): UseQueryResult<WorkReviews> {
   return useQuery({
-    queryKey: queryKeys.jobReviews(jobId),
-    queryFn: () => fetchJobReviews(jobId),
-    enabled,
+    queryKey: queryKeys.workReviews(workPath(work)),
+    queryFn: () => fetchWorkReviews(work),
     // The other party can review at any moment, which reveals both reviews:
     // never trust a cached copy when the screen opens.
     staleTime: 0,

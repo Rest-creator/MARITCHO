@@ -13,11 +13,15 @@ from app.apps.admin.domain.entities import (
 )
 
 
-class AdminReportRepository(ABC):
-    """Read-only reporting across every app's tables."""
+class AnalyticsRepository(ABC):
+    """Read-only totals across every app's tables."""
 
     @abstractmethod
     async def analytics(self, *, days: int, now: datetime) -> Analytics: ...
+
+
+class UserDirectoryRepository(ABC):
+    """Read-only view of people and what they have done."""
 
     @abstractmethod
     async def list_users(

@@ -2,37 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { backendFetch, backendUrl, isProxyPathAllowed, sessionCookieOptions } =
-  await import("@/server/backend");
+const { backendFetch, backendUrl, sessionCookieOptions } = await import("@/server/backend");
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
-});
-
-describe("isProxyPathAllowed", () => {
-  it.each([
-    [["jobs", "open"], true],
-    [["workers", "me", "skills"], true],
-    [["media"], true],
-    [["media", "abc123"], true],
-    [["suburbs"], true],
-    [["users", "me"], true],
-    [["admin", "payment-gateways", "ecocash"], false],
-    [["ops", "analytics"], true],
-    [["ops", "users", "abc", "freeze"], true],
-    [["ops"], false],
-    [["ops", "vetting", "pending"], true],
-    [["ops", "dashboard"], false],
-    [["ops", "users", "..", "dashboard"], false],
-    [["webhooks", "ecocash"], false],
-    [["token"], false],
-    [["jobs", "..", "admin"], false],
-    [["jobs", ""], false],
-    [[], false],
-  ])("%j → %s", (segments, allowed) => {
-    expect(isProxyPathAllowed(segments)).toBe(allowed);
-  });
 });
 
 describe("backendUrl", () => {

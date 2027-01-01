@@ -15,6 +15,7 @@ import {
 } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
 import { isOpenStatus, splitTiming } from "@/features/jobs/job-helpers";
+import { CrewLink } from "@/features/crews/worker/CrewLink";
 import { ActiveJobCard } from "@/features/worker/ActiveJobCard";
 import { monthLabel, summariseMonth } from "@/features/worker/earnings";
 import { WorkerTabBar } from "@/features/worker/WorkerTabBar";
@@ -79,6 +80,8 @@ export function MyWorkScreen({ initialTab }: Props) {
           Your standing is paused while a concern is open. Answer it from the Active tab.
         </div>
       )}
+
+      <CrewLink />
 
       <div className="segmented" role="tablist" aria-label="My work">
         {tabs.map((option) => (

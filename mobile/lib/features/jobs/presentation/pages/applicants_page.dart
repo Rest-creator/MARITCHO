@@ -8,9 +8,8 @@ import '../cubit/applicants_cubit.dart';
 import '../cubit/applicants_state.dart';
 
 /// Ports Applicants.dc.html: ranked candidates, each showing its own
-/// JobOffer (price/availability) when the worker has submitted one, a
-/// manual deposit-amount prompt otherwise (the backend never requires
-/// deposit_amount to equal quoted_amount).
+/// JobOffer (price/availability) when the worker has submitted one. Hiring
+/// takes no money: client and worker pay each other directly (ADR-016).
 class ApplicantsPage extends StatelessWidget {
   final String jobId;
 
@@ -81,7 +80,7 @@ class _ApplicantsView extends StatelessWidget {
                 _CandidateCard(
                   candidate: candidate,
                   isBooking: isBooking,
-                  onHire: () => _promptAndHire(context, candidate),
+                  onHire: () => _confirmAndHire(context, candidate),
                 ),
             ],
           );
@@ -90,45 +89,38 @@ class _ApplicantsView extends StatelessWidget {
     );
   }
 
-  Future<void> _promptAndHire(
+  Future<void> _confirmAndHire(
     BuildContext context,
     MatchCandidate candidate,
   ) async {
-    final controller = TextEditingController(
-      text: candidate.quotedAmount?.toStringAsFixed(2) ?? '',
-    );
-
-    final depositAmount = await showDialog<double>(
+    final price = candidate.quotedAmount;
+    final shouldHire = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Deposit amount'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(prefixText: 'US\$ '),
+        title: const Text('Hire this worker?'),
+        content: Text(
+          '${price == null ? 'You agree the price on site.' : 'Their price is US\$${price.toStringAsFixed(2)}.'} '
+          "You pay them yourself once you're happy with the work. Maritcho "
+          "doesn't hold any money, so don't pay for the whole job upfront.",
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext)
-                    .pop(double.tryParse(controller.text)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Hire'),
           ),
         ],
       ),
     );
 
-    if (depositAmount == null || !context.mounted) return;
+    if (shouldHire != true || !context.mounted) return;
 
     context.read<ApplicantsCubit>().hireWorker(
       jobId: jobId,
       workerId: candidate.workerId,
-      depositAmount: depositAmount,
     );
   }
 }

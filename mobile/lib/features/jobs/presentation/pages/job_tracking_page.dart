@@ -84,7 +84,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
             _submitPostCompletionReview();
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Job confirmed done & payment released.'),
+                content: Text('Job confirmed done.'),
               ),
             );
             Navigator.of(context).popUntil((route) => route.isFirst);
@@ -166,7 +166,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                     child: isSubmitting
                         ? const CircularProgressIndicator(color: Colors.white)
                         : const Text(
-                            'Confirm Done & Release Payment',
+                            'Confirm Done',
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                   ),
@@ -190,7 +190,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
-                                  'Concern reported. Payment frozen.',
+                                  'The worker has been told.',
                                 ),
                               ),
                             );
@@ -213,7 +213,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                         const SizedBox(width: 12),
                         const Expanded(
                           child: Text(
-                            'Payment is frozen while this concern is open. The worker has been notified to respond.',
+                            'The worker has been asked to put this right. Pay them once you are happy with the work.',
                             style: TextStyle(fontSize: 13),
                           ),
                         ),
@@ -221,7 +221,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                     ),
                   ),
                 ] else ...[
-                  const Text('Payment is locked until the job is in progress.'),
+                  const Text('The worker confirms the price on site. Pay them once the work is done.'),
                 ],
               ],
             ),

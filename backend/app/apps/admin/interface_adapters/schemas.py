@@ -66,6 +66,7 @@ class WaitingWorkOut(_Out):
     identity_documents: int
     reported_reviews: int
     open_disputes: int
+    open_reports: int
 
 
 class VisitsOut(_Out):

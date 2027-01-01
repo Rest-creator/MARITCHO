@@ -18,6 +18,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 
 
@@ -38,11 +39,17 @@ class JobRepository(ABC):
         budget_amount: Decimal | None,
         needed_by: NeededByEnum = NeededByEnum.FLEXIBLE,
         pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE,
+        required_check: WorkerCheckEnum | None = None,
     ) -> Job:
         """Flushes (populating id/timestamps). Does not commit."""
 
     @abstractmethod
     async def get(self, job_id: uuid.UUID) -> Job | None: ...
+
+    @abstractmethod
+    async def get_for_update(self, job_id: uuid.UUID) -> Job | None:
+        """Like get, but holds the job until the transaction ends. Use it before
+        any save, so two requests can't both act on the same old status."""
 
     @abstractmethod
     async def save(self, job: Job) -> None:
@@ -110,9 +117,6 @@ class LedgerEntryRepository(ABC):
     ) -> LedgerEntry:
         """Flushes (populating id). Does not commit. ledger_entries is
         insert-only at the DB level (trigger blocks UPDATE/DELETE)."""
-
-    @abstractmethod
-    async def sum_by_type(self, job_id: uuid.UUID, entry_type: LedgerEntryTypeEnum) -> Decimal: ...
 
     @abstractmethod
     async def list_by_job(

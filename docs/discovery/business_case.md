@@ -1,11 +1,14 @@
 # Maritcho Business Case
 
 ## Financial Modeling & Revenue Streams
-Maritcho is built to monetize the demand side (the buyer) while remaining entirely free for the supply side (the worker). Charging the worker selects for desperation, not skill.
+Revised on 2027-01-01 (ADR-016, ADR-017). People pay each other directly and Maritcho earns in two ways:
 
-- **Quick Hire (Households/Small Businesses):** A percentage of the job, charged to the buyer and disclosed before booking. This fee buys the verification, the held money, and the redo guarantee.
-- **Crew Hire (Organizations):** A placement fee or a monthly subscription, invoiced to the organization. The value proposition is fill rate and attendance records.
-- **Holding Funds:** Funds in Zimbabwe will likely run on a licensed rail (mobile money merchant arrangement like EcoCash or InnBucks or a bank partner) rather than Maritcho holding balances directly.
+- **Worker commission:** 10% of the full price of each finished job, paid to Maritcho afterwards. Joining and sending offers are free, and a worker is never asked to pay before earning. Owing US$20 or more stops new jobs until it is paid.
+- **Employer Premium:** US$10 a month for booking crews, jobs shown first, checked workers only, and a monthly spending report. Posting jobs and hiring one worker stay free.
+
+Staff can change all of these amounts.
+
+**What this replaces:** the first plan charged only the buyer and kept Maritcho "entirely free for the supply side", because charging workers "selects for desperation, not skill". That needed money to pass through Maritcho, which it no longer does. The risk still stands, so watch whether good workers leave or take jobs off the app.
 
 ## Cost & Resource Constraints (Self-Hosted/Environmental)
 - **User Devices:** Must support older Androids with low storage. App must be a Progressive Web App (PWA) requiring no install, accessible via a single thumb.

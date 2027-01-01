@@ -33,7 +33,7 @@ function renderSignUp(isLogin: boolean, role: SignInRole = "BUYER") {
 }
 
 describe("WelcomeScreen", () => {
-  it("sends both role choices to log in, and offers account creation underneath", () => {
+  it("sends both role choices to log in, and offers log in and account creation underneath", () => {
     renderScreen(<WelcomeScreen />);
 
     expect(screen.getByRole("link", { name: /I need work done/ })).toHaveAttribute(
@@ -46,7 +46,10 @@ describe("WelcomeScreen", () => {
     );
     expect(screen.getByText(/Don't have an account\?/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/signup");
-    expect(screen.queryByText(/Already have an account/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/signup?mode=login",
+    );
   });
 });
 

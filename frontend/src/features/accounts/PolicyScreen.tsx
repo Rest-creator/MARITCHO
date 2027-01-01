@@ -16,7 +16,7 @@ const TERMS_SECTIONS: readonly PolicySection[] = [
   {
     heading: "1. About Maritcho",
     paragraphs: [
-      "Maritcho connects households, small businesses, and organizations (Employers / Buyers) with skilled tradespeople (Workers) across Zimbabwe. Using Maritcho to find work is free for workers.",
+      "Maritcho connects households, small businesses, and organizations (Employers / Buyers) with skilled tradespeople (Workers) across Zimbabwe. Joining, posting jobs and sending offers are free. Workers pay a commission on finished jobs, and employers can pay for Premium; section 4 explains both.",
       "By creating an account, posting a job, or submitting an offer on Maritcho, you agree to these Terms and Conditions.",
     ],
   },
@@ -30,21 +30,35 @@ const TERMS_SECTIONS: readonly PolicySection[] = [
     ],
   },
   {
-    heading: "3. Deposits, On-Site Quotes & Payment Release",
+    heading: "3. On-Site Quotes & Paying Each Other",
     paragraphs: [
-      "When an employer approves a worker, a booking deposit is held in the chosen settlement currency (Cash USD, EcoCash, or ZWG).",
-      "Upon arriving at the job, the worker confirms the full quote split into labour and materials. Once the work is finished and the employer signs off, the balance is released and an immutable work record is added to the worker's Maritcho profile.",
+      "Employers and workers pay each other directly, in the way they agree: cash in USD, EcoCash or another way. Maritcho does not take, hold or pass on the money for a job, and cannot refund it.",
+      "Upon arriving at the job, the worker confirms the full quote split into labour and materials. Once the work is finished and the employer signs off, an immutable work record is added to the worker's Maritcho profile.",
     ],
   },
   {
-    heading: "4. Redo Guarantee & Dispute Resolution",
+    heading: "4. What Maritcho Charges: Commission & Premium",
     paragraphs: [
-      "If an employer raises a concern before signing off, payment is placed on hold and the worker's standing is paused (never automatically penalised without a chance to respond).",
+      "These charges start once the app shows a number to pay them to. Until then nothing is charged and Premium features are open to everyone. Payments go to the EcoCash number shown on your Account page, and our team records them after checking.",
+    ],
+    bullets: [
+      "Commission: When an employer signs a job off, the worker owes Maritcho a percentage of the full agreed price, labour and materials together. For a crew, the crew leader owes it. The app shows the percentage before you send an offer, and it is fixed for a job when you are hired. Jobs agreed in ZWG are not charged.",
+      "Owing commission: Your Account page shows what you owe and the limit. At the limit you cannot take new jobs until you pay. Jobs you already have carry on.",
+      "If the client did not pay you: Report them. If we find the client did not pay, we take the commission for that job off.",
+      "Premium: Employers can pay monthly to book whole crews, have their jobs shown first and marked as Premium, limit a job to checked workers, and download a monthly spending report. It does not renew by itself, and we never take money from you automatically.",
+      "Changes: We can change the percentage, the limit and the Premium price. A new percentage applies only to jobs where the worker is hired after the change.",
+    ],
+  },
+  {
+    heading: "5. Redo Guarantee & Dispute Resolution",
+    paragraphs: [
+      "Crews: the crew leader agrees the price with the client and pays the workers in the crew. Crew jobs don't have the concern and redo steps below, so check the work before you sign it off.",
+      "If an employer raises a concern before signing off, the worker is asked to put it right and the worker's standing is paused (never automatically penalised without a chance to respond).",
       "The worker is given the opportunity to respond with photos or notes and arrange a return visit to put the work right.",
     ],
   },
   {
-    heading: "5. Worker Vetting & Police Clearance Verification",
+    heading: "6. Worker Vetting & Police Clearance Verification",
     paragraphs: [
       "Workers can join Maritcho and browse jobs immediately as Registered tradespeople. To unlock higher trust tiers and verification badges:",
     ],
@@ -55,16 +69,27 @@ const TERMS_SECTIONS: readonly PolicySection[] = [
     ],
   },
   {
-    heading: "6. Editing Job Postings & Accurate Information",
+    heading: "7. Editing Job Postings & Accurate Information",
     paragraphs: [
       "Employers can edit an open job posting (skill, description, location, timing, or pricing mode) at any time before a worker is booked if they need to correct a mistake.",
       "Exact street addresses, landmark directions, and GPS coordinates are kept private on open listings and revealed only to the worker the employer approves.",
     ],
   },
   {
-    heading: "7. Ratings & Reviews",
+    heading: "8. Reporting Someone & Losing Your Account",
     paragraphs: [
-      "After a job is signed off, the employer and the worker can each review the other within 14 days.",
+      "From the moment someone is hired, the employer and the worker (or crew leader) can each report the other to Maritcho. Examples are not paying, paying less than agreed, not coming, taking money without doing the work, asking for more than agreed, or unsafe behaviour.",
+    ],
+    bullets: [
+      "We phone both people before we decide anything. Nobody is penalised only because they were reported.",
+      "We can freeze the account of someone who breaks these terms. They are logged out and can no longer hire or find work on Maritcho.",
+      "Reporting does not get money back. For money you are owed you may still need the police or the courts.",
+    ],
+  },
+  {
+    heading: "9. Ratings & Reviews",
+    paragraphs: [
+      "After a job is signed off, the employer and the worker (or crew leader) can each review the other within 14 days.",
     ],
     bullets: [
       "Each review stays hidden until the other side has reviewed too, or the 14 days pass, so nobody reviews in reply to what the other said.",
@@ -85,6 +110,8 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
       "Account details: Your name, Zimbabwean mobile number (+263), password (stored as a secure cryptographic hash), and optional next-of-kin emergency contact number.",
       "Location details: Your suburb, street address, landmark directions, and optional device GPS coordinates when you tap 'Use my location'.",
       "Work & vetting records: Trade skills, photos of past work (up to 10, shown to signed-in Maritcho users on your profile), job offers, signed-off job history, National ID photo, Police Clearance certificate image, and client reference contacts.",
+      "Reports: If you report someone, or someone reports you, we keep what was said, which job it was about and what we decided. Only the Maritcho team sees this.",
+      "Payments to Maritcho: The commission you were charged, and what you paid us with the EcoCash reference. Only you and the Maritcho team see this.",
       "Use of the app: The days you open Maritcho while signed in and how many times you log in, so we can see how many people use it.",
     ],
   },
@@ -92,7 +119,8 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
     heading: "2. How Your Location & Address Are Protected",
     paragraphs: [
       "Open job listings show only the suburb and approximate distance (e.g. 'Same suburb · 0.8 km') so nearby workers can judge travel.",
-      "Your street address, landmark directions, and GPS pin are never shown on public job boards — they are shared only with the specific worker you approve and hire.",
+      "Your street address, landmark directions, and GPS pin are never shown on public job boards — they are shared only with the specific worker or crew leader you approve and hire.",
+      "When a crew is booked, the client and the crew leader see each other's name and phone number so they can plan the work. Nobody else in the crew sees the client's number.",
     ],
   },
   {
@@ -130,7 +158,7 @@ export function PolicyScreen({ title }: Props) {
         <BackButton fallbackHref="/signup" />
         <div className="topbar__text">
           <h1 className="title">{isPrivacy ? "Privacy Policy" : "Terms and Conditions"}</h1>
-          <div className="meta">Effective for Maritcho Zimbabwe · Updated 2026</div>
+          <div className="meta">Effective for Maritcho Zimbabwe · Updated 2027</div>
         </div>
       </div>
 
@@ -139,7 +167,7 @@ export function PolicyScreen({ title }: Props) {
         <span>
           {isPrivacy
             ? "Your exact address and vetting documents stay private. Photos are compressed and stripped of camera GPS data on your phone."
-            : "Clear pricing (Fixed, Negotiable, or Price after visit), held deposits, and fair work records for both employers and workers."}
+            : "Clear pricing (Fixed, Negotiable, or Price after visit), payment directly between you, and fair work records for both employers and workers."}
         </span>
       </div>
 

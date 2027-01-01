@@ -16,7 +16,8 @@ export const queryKeys = {
   messages: (jobId: string) => ["messages", jobId] as const,
   unreadMessages: ["messages", "unread"] as const,
   jobEligibility: (jobId: string) => ["jobs", "eligibility", jobId] as const,
-  jobReviews: (jobId: string) => ["jobs", "reviews", jobId] as const,
+  /** By the work's backend path: a job or a crew job. */
+  workReviews: (path: string) => ["jobs", "reviews", path] as const,
   clientReviewsForJob: (jobId: string) => ["jobs", "client-reviews", jobId] as const,
   workerReviews: (workerId: string) => ["workers", "reviews", workerId] as const,
   skills: ["workers", "skills"] as const,
@@ -30,11 +31,19 @@ export const queryKeys = {
   workerProfile: (workerId: string, suburb: string = "") =>
     ["workers", "profile", workerId, suburb] as const,
   suburbs: ["suburbs"] as const,
-  /** Staff-only reads. Never saved to the device (see shouldPersistQuery). */
-  adminAnalytics: (days: number) => ["admin", "analytics", days] as const,
-  adminUsers: (filters: Record<string, string | number>) => ["admin", "users", filters] as const,
-  adminQueue: (name: "documents" | "reviews" | "disputes") => ["admin", "queue", name] as const,
-  adminUser: (userId: string) => ["admin", "user", userId] as const,
+  /** By the work's backend path, so jobs and crew jobs never collide. */
+  myReport: (path: string) => ["my-report", path] as const,
+  crews: ["crews"] as const,
+  ownCrew: ["crews", "own"] as const,
+  crewMemberships: ["crews", "memberships"] as const,
+  crewOrders: ["crew-orders"] as const,
+  myCrewOrders: ["crew-orders", "mine"] as const,
+  assignedCrewOrders: ["crew-orders", "assigned"] as const,
+  crewOrder: (orderId: string) => ["crew-orders", "detail", orderId] as const,
+  crewMatches: (orderId: string) => ["crew-matches", orderId] as const,
+  myBilling: ["billing", "me"] as const,
+  myCommission: ["billing", "commission"] as const,
+  spending: (month: string) => ["billing", "spending", month] as const,
   mediaUploads: ["media", "uploads-available"] as const,
   /** Screen bundles; under "jobs" so any job change can refresh them too. */
   screens: ["jobs", "screen"] as const,

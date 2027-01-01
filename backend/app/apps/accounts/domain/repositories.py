@@ -11,6 +11,10 @@ class PersonRepository(ABC):
     async def get_by_id(self, person_id: uuid.UUID) -> Person | None: ...
 
     @abstractmethod
+    async def get_for_update(self, person_id: uuid.UUID) -> Person | None:
+        """Like get_by_id, but holds the person until the transaction ends."""
+
+    @abstractmethod
     async def get_by_phone(self, phone: str) -> Person | None: ...
     @abstractmethod
     async def update(self, person: Person) -> None: ...

@@ -38,11 +38,8 @@ export const BACKEND_ROUTES = {
   jobShare: { method: "GET", path: "/jobs/{job_id}/share" },
 } as const satisfies Record<string, BackendRoute>;
 
-/**
- * Routes the apps reach through the pass-through proxy (`/api/<path>`),
- * web and mobile together. Listed so the drift check covers them too.
- */
-export const PROXIED_ROUTES: readonly BackendRoute[] = [
+/** Routes clients and workers reach through the proxy, web and mobile together. */
+const CUSTOMER_ROUTES: readonly BackendRoute[] = [
   { method: "PATCH", path: "/users/me" },
   { method: "GET", path: "/suburbs" },
   { method: "GET", path: "/jobs/mine" },
@@ -92,7 +89,38 @@ export const PROXIED_ROUTES: readonly BackendRoute[] = [
   { method: "GET", path: "/workers" },
   { method: "GET", path: "/workers/{worker_id}" },
   { method: "GET", path: "/media/{media_id}" },
-  // The admin side (ADR-014), web only.
+  // Crews (ADR-015).
+  { method: "POST", path: "/crews/me" },
+  { method: "GET", path: "/crews/me" },
+  { method: "POST", path: "/crews/me/members" },
+  { method: "DELETE", path: "/crews/me/members/{worker_id}" },
+  { method: "GET", path: "/crews/memberships" },
+  { method: "POST", path: "/crews/memberships/{crew_id}/accept" },
+  { method: "DELETE", path: "/crews/memberships/{crew_id}" },
+  { method: "POST", path: "/crew-orders/request" },
+  { method: "GET", path: "/crew-orders/mine" },
+  { method: "GET", path: "/crew-orders/assigned" },
+  { method: "GET", path: "/crew-orders/{order_id}" },
+  { method: "GET", path: "/crew-orders/{order_id}/matches" },
+  { method: "POST", path: "/crew-orders/{order_id}/book" },
+  { method: "POST", path: "/crew-orders/{order_id}/cancel" },
+  { method: "POST", path: "/crew-orders/{order_id}/decline" },
+  { method: "POST", path: "/crew-orders/{order_id}/quote" },
+  { method: "POST", path: "/crew-orders/{order_id}/complete" },
+  { method: "GET", path: "/crew-orders/{order_id}/reviews" },
+  { method: "POST", path: "/crew-orders/{order_id}/review" },
+  { method: "GET", path: "/crew-orders/{order_id}/report" },
+  { method: "POST", path: "/crew-orders/{order_id}/report" },
+  { method: "GET", path: "/jobs/{job_id}/report" },
+  { method: "POST", path: "/jobs/{job_id}/report" },
+  // Commission and Premium (ADR-017).
+  { method: "GET", path: "/billing/me" },
+  { method: "GET", path: "/billing/commission" },
+  { method: "GET", path: "/billing/spending" },
+];
+
+/** Routes only the admin side uses (ADR-014), web only. */
+const STAFF_ROUTES: readonly BackendRoute[] = [
   { method: "GET", path: "/ops/analytics" },
   { method: "GET", path: "/ops/users" },
   { method: "GET", path: "/ops/users/{user_id}" },
@@ -103,9 +131,21 @@ export const PROXIED_ROUTES: readonly BackendRoute[] = [
   { method: "POST", path: "/ops/vetting/{worker_id}/police-clearance" },
   { method: "GET", path: "/ops/reviews/reported" },
   { method: "POST", path: "/ops/reviews/{review_id}/moderate" },
+  { method: "GET", path: "/ops/reports" },
+  { method: "POST", path: "/ops/reports/{report_id}/close" },
   { method: "GET", path: "/ops/disputes" },
   { method: "POST", path: "/ops/disputes/{dispute_id}/close" },
+  { method: "GET", path: "/ops/crew-orders" },
+  { method: "GET", path: "/ops/billing" },
+  { method: "PUT", path: "/ops/billing/settings" },
+  { method: "GET", path: "/ops/billing/people/{person_id}" },
+  { method: "POST", path: "/ops/billing/people/{person_id}/commission" },
+  { method: "POST", path: "/ops/billing/people/{person_id}/premium" },
+  { method: "POST", path: "/ops/billing/premium/{period_id}/cancel" },
 ];
+
+/** Everything behind the pass-through proxy (`/api/<path>`), for the drift check. */
+export const PROXIED_ROUTES: readonly BackendRoute[] = [...CUSTOMER_ROUTES, ...STAFF_ROUTES];
 
 /** Fill `{params}` in a route path, URL-encoding each value. */
 export function routePath(route: BackendRoute, params: Record<string, string> = {}): string {

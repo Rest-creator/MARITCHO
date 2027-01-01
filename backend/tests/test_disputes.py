@@ -9,7 +9,7 @@ JOB_PAYLOAD = {
 }
 
 
-async def _create_in_progress_job(client, buyer, worker_factory, deposit="50.00", quote="200.00"):
+async def _create_in_progress_job(client, buyer, worker_factory, quote="200.00"):
     worker = await worker_factory(TradeEnum.PLUMBING, "Nkulumane")
 
     create_response = await client.post(
@@ -20,7 +20,7 @@ async def _create_in_progress_job(client, buyer, worker_factory, deposit="50.00"
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": deposit},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
     await client.post(
@@ -48,10 +48,10 @@ async def test_buyer_can_raise_dispute_and_it_freezes_the_job(client, buyer, wor
     job_response = await client.get(f"/jobs/{job['id']}", headers=auth_headers(buyer))
     assert job_response.json()["status"] == "DISPUTED"
 
-    # No ledger entry was added by raising the dispute (money is frozen, not moved).
+    # No ledger entry was added by raising the dispute.
     ledger_response = await client.get(f"/jobs/{job['id']}/ledger", headers=auth_headers(buyer))
     entry_types = {e["entry_type"] for e in ledger_response.json()}
-    assert entry_types == {"DEPOSIT_HELD", "BALANCE_COMMITTED"}
+    assert entry_types == {"BALANCE_COMMITTED"}
 
 
 async def test_disputed_worker_standing_is_frozen(client, buyer, worker_factory):

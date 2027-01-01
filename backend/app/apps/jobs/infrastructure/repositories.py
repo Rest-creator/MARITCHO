@@ -40,6 +40,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 from app.shared_kernel.ports import WorkerAvailabilityPort
 
@@ -70,6 +71,8 @@ def _job_to_entity(model: JobModel) -> Job:
         quote_amount=model.quote_amount,
         needed_by=model.needed_by,
         pricing_mode=model.pricing_mode or PricingModeEnum.NEGOTIABLE,
+        required_check=model.required_check,
+        commission_percent=model.commission_percent,
         created_at=model.created_at,
         updated_at=model.updated_at,
     )
@@ -149,6 +152,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         budget_amount: Decimal | None,
         needed_by: NeededByEnum = NeededByEnum.FLEXIBLE,
         pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE,
+        required_check: WorkerCheckEnum | None = None,
     ) -> Job:
         embedding = embed_text(problem_description, trade=trade, suburb=suburb)
         model = JobModel(
@@ -166,6 +170,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
             budget_amount=budget_amount,
             needed_by=needed_by,
             pricing_mode=pricing_mode,
+            required_check=required_check,
         )
         self._db.add(model)
         await self._db.flush()
@@ -174,6 +179,15 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
 
     async def get(self, job_id: uuid.UUID) -> Job | None:
         model = await self._db.get(JobModel, job_id)
+        return _job_to_entity(model) if model else None
+
+    async def get_for_update(self, job_id: uuid.UUID) -> Job | None:
+        model = await self._db.scalar(
+            select(JobModel)
+            .where(JobModel.id == job_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
         return _job_to_entity(model) if model else None
 
     async def save(self, job: Job) -> None:
@@ -198,6 +212,8 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         model.budget_amount = job.budget_amount
         model.needed_by = job.needed_by
         model.pricing_mode = job.pricing_mode
+        model.required_check = job.required_check
+        model.commission_percent = job.commission_percent
         if description_or_trade_changed:
             model.problem_embedding = embed_text(
                 job.problem_description, trade=job.trade, suburb=job.suburb
@@ -324,14 +340,6 @@ class SqlAlchemyLedgerEntryRepository(LedgerEntryRepository):
         self._db.add(model)
         await self._db.flush()
         return _ledger_entry_to_entity(model)
-
-    async def sum_by_type(self, job_id: uuid.UUID, entry_type: LedgerEntryTypeEnum) -> Decimal:
-        result = await self._db.execute(
-            select(func.coalesce(func.sum(LedgerEntryModel.amount), 0)).where(
-                LedgerEntryModel.job_id == job_id, LedgerEntryModel.entry_type == entry_type
-            )
-        )
-        return result.scalar_one()
 
     async def list_by_job(
         self, job_id: uuid.UUID, *, limit: int, offset: int

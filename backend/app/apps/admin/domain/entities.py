@@ -93,6 +93,7 @@ class WaitingWork:
     identity_documents: int
     reported_reviews: int
     open_disputes: int
+    open_reports: int
 
 
 @dataclass(frozen=True)

@@ -126,14 +126,6 @@ export function responseLabel(
   return `Offered ${formatMoney(candidate.quoted_amount)}`;
 }
 
-/** Share of the agreed price held up-front; the on-site quote must exceed it. */
-export const DEPOSIT_SHARE = 0.3;
-
-export function depositFor(price: number | null): number {
-  if (price === null || price <= 0) return 5;
-  return Math.max(1, Math.round(price * DEPOSIT_SHARE));
-}
-
 /** Price the buyer is looking at for a candidate: their offer, else the budget. */
 export function candidatePrice(
   candidate: MatchCandidate,

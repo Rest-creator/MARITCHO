@@ -9,22 +9,23 @@ from app.apps.admin.domain.services import (
 )
 from app.apps.admin.infrastructure.repositories import (
     SqlAlchemyAccountControlRepository,
-    SqlAlchemyAdminReportRepository,
+    SqlAlchemyAnalyticsRepository,
+    SqlAlchemyUserDirectoryRepository,
 )
 from app.core.database import get_db_session
 from app.core.unit_of_work import SqlAlchemyUnitOfWork, get_unit_of_work
 
 
 def get_analytics_use_case(db: AsyncSession = Depends(get_db_session)) -> GetAnalyticsUseCase:
-    return GetAnalyticsUseCase(SqlAlchemyAdminReportRepository(db))
+    return GetAnalyticsUseCase(SqlAlchemyAnalyticsRepository(db))
 
 
 def get_list_users_use_case(db: AsyncSession = Depends(get_db_session)) -> ListUsersUseCase:
-    return ListUsersUseCase(SqlAlchemyAdminReportRepository(db))
+    return ListUsersUseCase(SqlAlchemyUserDirectoryRepository(db))
 
 
 def get_user_use_case(db: AsyncSession = Depends(get_db_session)) -> GetUserUseCase:
-    return GetUserUseCase(SqlAlchemyAdminReportRepository(db))
+    return GetUserUseCase(SqlAlchemyUserDirectoryRepository(db))
 
 
 def get_set_account_frozen_use_case(
@@ -32,5 +33,5 @@ def get_set_account_frozen_use_case(
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> SetAccountFrozenUseCase:
     return SetAccountFrozenUseCase(
-        SqlAlchemyAccountControlRepository(db), SqlAlchemyAdminReportRepository(db), uow
+        SqlAlchemyAccountControlRepository(db), SqlAlchemyUserDirectoryRepository(db), uow
     )

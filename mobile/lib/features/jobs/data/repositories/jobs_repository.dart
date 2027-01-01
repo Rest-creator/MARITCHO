@@ -61,7 +61,6 @@ class JobsRepository {
   Future<Result<Job, Failure>> bookJob({
     required String jobId,
     required String workerId,
-    required double depositAmount,
     String currency = 'USD',
   }) {
     return _call(() async {
@@ -69,7 +68,6 @@ class JobsRepository {
         '/jobs/$jobId/book',
         data: {
           'worker_id': workerId,
-          'deposit_amount': depositAmount,
           'currency': currency,
         },
       );

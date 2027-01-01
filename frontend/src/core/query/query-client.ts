@@ -39,6 +39,7 @@ import {
   type VouchForWorkerInput,
 } from "@/core/api/endpoints";
 import { ApiError } from "@/core/api/http";
+import { workPath } from "@/core/api/work";
 import { mutationKeys, queryKeys } from "@/core/query/keys";
 
 export const UNAUTHORIZED_EVENT = "maricho:unauthorized";
@@ -141,8 +142,8 @@ export function createQueryClient(): QueryClient {
     queryKeys.job(v.jobId),
   ]);
   registerReplayable<SubmitReviewInput>(client, mutationKeys.submitReview, submitReview, (v) => [
-    queryKeys.job(v.jobId),
-    queryKeys.jobReviews(v.jobId),
+    ...("jobId" in v ? [queryKeys.job(v.jobId)] : []),
+    queryKeys.workReviews(workPath(v)),
     queryKeys.standing,
     queryKeys.screens,
   ]);

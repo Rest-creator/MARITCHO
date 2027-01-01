@@ -5,20 +5,18 @@ import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import type { Job } from "@/core/api/schemas";
 import { formatMoney } from "@/core/format/format";
+import { CommissionNote } from "@/features/billing/CommissionNote";
 import { useSubmitQuote } from "@/features/jobs/hooks";
-import { parseOfferAmount } from "@/features/worker/money-input";
+import { parseAmount } from "@/core/format/money-input";
 
 type Props = { job: Job; offeredAmount: number | null; onClose: () => void };
 
-/**
- * "I've arrived" — the worker confirms the real price after seeing the job.
- * The backend requires the total to exceed the deposit already held.
- */
+/** "I've arrived" — the worker confirms the real price after seeing the job. */
 export function QuoteSheet({ job, offeredAmount, onClose }: Props) {
   const submitQuote = useSubmitQuote();
   const [labour, setLabour] = useState(offeredAmount === null ? "" : String(offeredAmount));
   const [materials, setMaterials] = useState("0");
-  const labourAmount = parseOfferAmount(labour);
+  const labourAmount = parseAmount(labour);
   const materialsAmount = materials === "" ? 0 : Number(materials);
   const total = (labourAmount ?? 0) + (Number.isFinite(materialsAmount) ? materialsAmount : 0);
   const isValid = labourAmount !== null && Number.isFinite(materialsAmount) && materialsAmount >= 0;
@@ -48,7 +46,7 @@ export function QuoteSheet({ job, offeredAmount, onClose }: Props) {
     >
       <p className="meta meta--secondary" style={{ lineHeight: 1.5 }}>
         Now that you&apos;ve seen the job, confirm what it will cost. The client sees it straight
-        away and pays it when they sign the job off
+        away and pays you directly when the work is done
         {offeredAmount === null ? "" : ` — you offered ${formatMoney(offeredAmount)}`}.
       </p>
       <div className="row" style={{ gap: 8 }}>
@@ -81,6 +79,7 @@ export function QuoteSheet({ job, offeredAmount, onClose }: Props) {
           </label>
         </div>
       </div>
+      <CommissionNote percent={job.commission_percent} price={total} />
       {submitQuote.error && (
         <p className="field-error" role="alert">
           {submitQuote.error.message}

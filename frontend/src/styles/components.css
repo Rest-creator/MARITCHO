@@ -673,6 +673,11 @@ a.card:hover {
   font-weight: 600;
 }
 
+.choice:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .choice[aria-pressed="true"] {
   background: var(--amber);
   border-color: var(--amber);
@@ -1553,6 +1558,10 @@ option {
   border-radius: var(--radius-lg);
   font-size: var(--text-md);
   line-height: 1.45;
+}
+
+.banner > svg {
+  flex: none;
 }
 
 .banner--emerald {

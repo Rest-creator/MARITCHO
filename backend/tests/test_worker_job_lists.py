@@ -20,7 +20,7 @@ async def _book(client, buyer, job, worker):
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     response = await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": "50.00"},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
     assert response.status_code == 200

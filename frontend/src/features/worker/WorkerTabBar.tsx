@@ -7,7 +7,7 @@ const MESSAGES_HREF = "/worker/messages";
 
 const WORKER_TABS: readonly TabItem[] = [
   { href: "/worker", label: "Find jobs", icon: "search", matches: ["/worker/jobs/"] },
-  { href: "/worker/work", label: "My work", icon: "briefcase" },
+  { href: "/worker/work", label: "My work", icon: "briefcase", matches: ["/worker/crew"] },
   { href: MESSAGES_HREF, label: "Messages", icon: "chat" },
   { href: "/worker/account", label: "My profile", icon: "user" },
 ];

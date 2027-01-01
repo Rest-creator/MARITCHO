@@ -1,4 +1,4 @@
-import type { JobReviews, ReviewDirection, ReviewSummary, ReviewTag } from "@/core/api/schemas";
+import type { ReviewDirection, ReviewSummary, ReviewTag, WorkReviews } from "@/core/api/schemas";
 
 /*
  * Two-way reviews (ADR-011). After sign-off the employer rates the worker
@@ -60,7 +60,7 @@ function shortDate(iso: string): string {
 }
 
 /** One line on where this job's reviews stand, for the person viewing. */
-export function jobReviewStatus(reviews: JobReviews, otherName: string): string | null {
+export function workReviewStatus(reviews: WorkReviews, otherName: string): string | null {
   const { mine, theirs, is_theirs_waiting, can_review, window_closes_at } = reviews;
   if (mine && theirs) return null;
   if (mine && mine.published_at === null) {

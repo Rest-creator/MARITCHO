@@ -78,7 +78,7 @@ class _DisputeSheetState extends State<DisputeSheet> {
           ),
           const SizedBox(height: 8),
           const Text(
-            "Raising a concern freezes payment immediately until the worker responds or conducts a return visit.",
+            "Don't pay for work that isn't right yet. The worker gets a chance to answer first, usually by coming back to fix it.",
             style: TextStyle(color: Colors.black54, fontSize: 13),
           ),
           const SizedBox(height: 16),
@@ -116,7 +116,7 @@ class _DisputeSheetState extends State<DisputeSheet> {
                       ),
                     )
                   : const Text(
-                      'Freeze Payment & Report Issue',
+                      'Tell the worker',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
             ),

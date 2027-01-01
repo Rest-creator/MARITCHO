@@ -54,9 +54,13 @@ APP_TABLES = [
     "service_areas",
     "skills",
     "persons",
+    "person_reports",
     "reviews",
     "media_files",
     "account_actions",
+    "billing_settings",
+    "commission_entries",
+    "premium_periods",
 ]
 
 

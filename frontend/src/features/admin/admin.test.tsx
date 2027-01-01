@@ -5,12 +5,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient, shouldPersistQuery } from "@/core/query/query-client";
 import { queryKeys } from "@/core/query/keys";
 import { homeFor } from "@/core/session/SessionProvider";
-import { axisTop, changeLabel, userTypeLabel } from "@/features/admin/admin-format";
-import { AdminUserScreen } from "@/features/admin/AdminUserScreen";
-import { filtersFrom } from "@/features/admin/AdminUsersScreen";
-import { usersQueryString, type AdminUserDetail, type PendingDocument } from "@/features/admin/api";
-import { DailyChart } from "@/features/admin/DailyChart";
-import { DocumentCard } from "@/features/admin/DocumentCard";
+import { adminKeys } from "@/features/admin/api/keys";
+import { axisTop, changeLabel, userTypeLabel } from "@/features/admin/shared/admin-format";
+import { AdminUserScreen } from "@/features/admin/users/AdminUserScreen";
+import { filtersFrom } from "@/features/admin/users/AdminUsersScreen";
+import type { AdminUserDetail, PendingDocument, StaffReport } from "@/features/admin/api/schemas";
+import { usersQueryString } from "@/features/admin/api/users";
+import { DailyChart } from "@/features/admin/overview/DailyChart";
+import { ReportCard } from "@/features/admin/queue/ReportCard";
+import { DocumentCard } from "@/features/admin/queue/DocumentCard";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
@@ -56,8 +59,30 @@ const USER: AdminUserDetail = {
   actions: [],
 };
 
-function renderUser(user: AdminUserDetail) {
-  const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+const REPORT: StaffReport = {
+  id: "r1",
+  reason: "TOOK_MONEY",
+  details: "Paid $20 and nobody came back",
+  created_at: "2026-12-30T08:00:00Z",
+  closed_at: null,
+  outcome: null,
+  staff_note: null,
+  trade: "PLUMBING",
+  suburb: "Hillside",
+  quote_amount: 40,
+  currency: "USD",
+  reporter: { id: "c1", name: "Rudo Ncube", phone: "+263771000111" },
+  subject: { id: "u1", name: "Tendai Moyo", phone: "+263774123089" },
+  is_subject_worker: true,
+  is_subject_frozen: false,
+  upheld_before: 1,
+};
+
+function renderUser(user: AdminUserDetail, reports: StaffReport[] = []) {
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/ops/reports")) {
+      return Promise.resolve(new Response(JSON.stringify(reports), { status: 200 }));
+    }
     const body =
       init?.method === "POST"
         ? { ...user, summary: { ...user.summary, frozen_at: "2026-12-31T08:00:00Z" } }
@@ -96,10 +121,45 @@ describe("AdminUserScreen", () => {
     expect(call?.[1]?.body).toBe(JSON.stringify({ reason: "Fake ID" }));
   });
 
+  it("shows what others have reported about the person", async () => {
+    renderUser(USER, [
+      { ...REPORT, closed_at: "2026-12-31T08:00:00Z", outcome: "UPHELD", staff_note: "Admitted" },
+    ]);
+    expect(await screen.findByText("Reports about them")).toBeInTheDocument();
+    expect(screen.getByText(/by Rudo Ncube · True/)).toBeInTheDocument();
+    expect(screen.getByText("Staff note: Admitted")).toBeInTheDocument();
+  });
+
   it("offers no freeze for staff", async () => {
     renderUser({ ...USER, summary: { ...USER.summary, roles: ["OPS"] } });
     expect(await screen.findByText("Staff")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /freeze/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("ReportCard", () => {
+  it("needs a note, and shows who to phone and earlier true reports", async () => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(() =>
+      Promise.resolve(new Response(null, { status: 204 })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <ReportCard item={REPORT} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("link", { name: "+263774123089" })).toBeInTheDocument();
+    expect(screen.getByText(/1 earlier report/)).toBeInTheDocument();
+    const confirm = screen.getByRole("button", { name: "It's true" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Worker admitted it" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/ops/reports/r1/close");
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      outcome: "UPHELD",
+      note: "Worker admitted it",
+    });
   });
 });
 
@@ -186,8 +246,8 @@ describe("DailyChart", () => {
 
 describe("admin helpers", () => {
   it("never saves other people's details on the device", () => {
-    expect(shouldPersistQuery(queryKeys.adminUser("u1"), {})).toBe(false);
-    expect(shouldPersistQuery(queryKeys.adminAnalytics(30), {})).toBe(false);
+    expect(shouldPersistQuery(adminKeys.user("u1"), {})).toBe(false);
+    expect(shouldPersistQuery(adminKeys.analytics(30), {})).toBe(false);
     expect(shouldPersistQuery(queryKeys.myJobs, [])).toBe(true);
   });
 

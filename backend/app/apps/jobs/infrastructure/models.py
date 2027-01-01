@@ -27,6 +27,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 
 ischema_names["vector"] = Vector
@@ -65,6 +66,12 @@ class JobModel(Base):
     needed_by: Mapped[NeededByEnum] = mapped_column(
         Enum(NeededByEnum), nullable=False, default=NeededByEnum.FLEXIBLE
     )
+    # Only workers with this check may take it (Premium, ADR-017).
+    required_check: Mapped[WorkerCheckEnum | None] = mapped_column(
+        Enum(WorkerCheckEnum, native_enum=False, length=20)
+    )
+    # Fixed at booking, so a later change of rate never touches agreed work.
+    commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     # Set once at booking (ADR-002); nullable until then. Every ledger entry
     # written afterward (BALANCE_COMMITTED, RELEASED) reuses this value.
     currency: Mapped[CurrencyEnum | None] = mapped_column(Enum(CurrencyEnum))

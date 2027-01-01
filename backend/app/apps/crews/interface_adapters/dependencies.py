@@ -3,17 +3,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.accounts.infrastructure.repositories import SqlAlchemyPersonRepository
 from app.apps.accounts.interface_adapters.dependencies import get_person_repository
+from app.apps.billing.infrastructure.adapters import CommissionAdapter, PremiumAdapter
+from app.apps.billing.interface_adapters.dependencies import (
+    get_commission_port,
+    get_premium_port,
+)
 from app.apps.crews.domain.matching import CrewMatchingService
 from app.apps.crews.domain.services import (
+    AcceptInvitationUseCase,
     AddCrewMemberUseCase,
     BookCrewOrderUseCase,
+    CancelCrewOrderUseCase,
     CompleteCrewOrderUseCase,
     CreateCrewOrderUseCase,
     CreateCrewUseCase,
+    CrewViewBuilder,
+    DeclineCrewOrderUseCase,
     GetCrewOrderLedgerUseCase,
     GetCrewOrderMatchesUseCase,
     GetCrewOrderUseCase,
     GetOwnCrewUseCase,
+    LeaveCrewUseCase,
+    ListAssignedCrewOrdersUseCase,
+    ListCrewOrdersForStaffUseCase,
+    ListMyCrewOrdersUseCase,
+    ListMyMembershipsUseCase,
     RemoveCrewMemberUseCase,
     SubmitCrewOrderQuoteUseCase,
 )
@@ -24,8 +38,6 @@ from app.apps.crews.infrastructure.repositories import (
     SqlAlchemyCrewRepository,
 )
 from app.apps.jobs.interface_adapters.dependencies import get_job_repository
-from app.apps.payments.infrastructure.ecocash_gateway import EcoCashGateway
-from app.apps.payments.interface_adapters.dependencies import get_ecocash_gateway
 from app.apps.suburbs.infrastructure.repositories import SqlAlchemySuburbRepository
 from app.apps.suburbs.interface_adapters.dependencies import get_suburb_repository
 from app.apps.workers.infrastructure.matching_profile_adapter import WorkerMatchingProfileAdapter
@@ -68,42 +80,80 @@ def get_crew_matching_service(
     worker_profiles: WorkerMatchingProfileAdapter = Depends(get_worker_matching_profile_port),
     db: AsyncSession = Depends(get_db_session),
     suburbs: SqlAlchemySuburbRepository = Depends(get_suburb_repository),
+    commission: CommissionAdapter = Depends(get_commission_port),
 ) -> CrewMatchingService:
     worker_availability = get_job_repository(db)
     return CrewMatchingService(
-        crews, crew_members, crew_orders, worker_profiles, worker_availability, suburbs
+        crews,
+        crew_members,
+        crew_orders,
+        worker_profiles,
+        worker_availability,
+        suburbs,
+        commission,
     )
+
+
+def get_crew_view_builder(
+    members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+    worker_profiles: WorkerMatchingProfileAdapter = Depends(get_worker_matching_profile_port),
+) -> CrewViewBuilder:
+    return CrewViewBuilder(members, worker_profiles)
 
 
 def get_create_crew_use_case(
     crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
+    members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+    views: CrewViewBuilder = Depends(get_crew_view_builder),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> CreateCrewUseCase:
-    return CreateCrewUseCase(crews, uow)
+    return CreateCrewUseCase(crews, members, views, uow)
 
 
 def get_get_own_crew_use_case(
     crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
-    members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+    views: CrewViewBuilder = Depends(get_crew_view_builder),
 ) -> GetOwnCrewUseCase:
-    return GetOwnCrewUseCase(crews, members)
+    return GetOwnCrewUseCase(crews, views)
 
 
 def get_add_crew_member_use_case(
     crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
     members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
     persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
+    views: CrewViewBuilder = Depends(get_crew_view_builder),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> AddCrewMemberUseCase:
-    return AddCrewMemberUseCase(crews, members, persons, uow)
+    return AddCrewMemberUseCase(crews, members, persons, views, uow)
 
 
 def get_remove_crew_member_use_case(
     crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
     members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+    views: CrewViewBuilder = Depends(get_crew_view_builder),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> RemoveCrewMemberUseCase:
-    return RemoveCrewMemberUseCase(crews, members, uow)
+    return RemoveCrewMemberUseCase(crews, members, views, uow)
+
+
+def get_list_my_memberships_use_case(
+    members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+) -> ListMyMembershipsUseCase:
+    return ListMyMembershipsUseCase(members)
+
+
+def get_accept_invitation_use_case(
+    members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> AcceptInvitationUseCase:
+    return AcceptInvitationUseCase(members, uow)
+
+
+def get_leave_crew_use_case(
+    members: SqlAlchemyCrewMemberRepository = Depends(get_crew_member_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> LeaveCrewUseCase:
+    return LeaveCrewUseCase(members, uow)
 
 
 def get_create_crew_order_use_case(
@@ -117,8 +167,35 @@ def get_create_crew_order_use_case(
 def get_get_crew_order_use_case(
     orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
     crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
+    persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
 ) -> GetCrewOrderUseCase:
-    return GetCrewOrderUseCase(orders, crews)
+    return GetCrewOrderUseCase(orders, crews, persons)
+
+
+def get_list_my_crew_orders_use_case(
+    orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+) -> ListMyCrewOrdersUseCase:
+    return ListMyCrewOrdersUseCase(orders)
+
+
+def get_list_assigned_crew_orders_use_case(
+    orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+    crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
+) -> ListAssignedCrewOrdersUseCase:
+    return ListAssignedCrewOrdersUseCase(orders, crews)
+
+
+def get_list_crew_orders_for_staff_use_case(
+    orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+) -> ListCrewOrdersForStaffUseCase:
+    return ListCrewOrdersForStaffUseCase(orders)
+
+
+def get_cancel_crew_order_use_case(
+    orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> CancelCrewOrderUseCase:
+    return CancelCrewOrderUseCase(orders, uow)
 
 
 def get_get_crew_order_matches_use_case(
@@ -132,13 +209,20 @@ def get_get_crew_order_matches_use_case(
 def get_book_crew_order_use_case(
     orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
     crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
-    ledger: SqlAlchemyCrewOrderLedgerEntryRepository = Depends(
-        get_crew_order_ledger_entry_repository
-    ),
-    payment_gateway: EcoCashGateway = Depends(get_ecocash_gateway),
+    matching: CrewMatchingService = Depends(get_crew_matching_service),
+    commission: CommissionAdapter = Depends(get_commission_port),
+    premium: PremiumAdapter = Depends(get_premium_port),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> BookCrewOrderUseCase:
-    return BookCrewOrderUseCase(orders, crews, ledger, payment_gateway, uow)
+    return BookCrewOrderUseCase(orders, crews, matching, commission, premium, uow)
+
+
+def get_decline_crew_order_use_case(
+    orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+    crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> DeclineCrewOrderUseCase:
+    return DeclineCrewOrderUseCase(orders, crews, uow)
 
 
 def get_submit_crew_order_quote_use_case(
@@ -154,12 +238,14 @@ def get_submit_crew_order_quote_use_case(
 
 def get_complete_crew_order_use_case(
     orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+    crews: SqlAlchemyCrewRepository = Depends(get_crew_repository),
+    commission: CommissionAdapter = Depends(get_commission_port),
     ledger: SqlAlchemyCrewOrderLedgerEntryRepository = Depends(
         get_crew_order_ledger_entry_repository
     ),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> CompleteCrewOrderUseCase:
-    return CompleteCrewOrderUseCase(orders, ledger, uow)
+    return CompleteCrewOrderUseCase(orders, crews, ledger, commission, uow)
 
 
 def get_get_crew_order_ledger_use_case(

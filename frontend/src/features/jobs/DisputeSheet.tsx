@@ -7,7 +7,7 @@ import { useRaiseDispute } from "@/features/jobs/hooks";
 
 type Props = { jobId: string; onClose: () => void };
 
-/** "Something's not right" — freezes payment until the worker responds. */
+/** "Something's not right" — asks the worker to put it right before the client signs off. */
 export function DisputeSheet({ jobId, onClose }: Props) {
   const raiseDispute = useRaiseDispute();
   const [reason, setReason] = useState("");
@@ -28,13 +28,13 @@ export function DisputeSheet({ jobId, onClose }: Props) {
             raiseDispute.mutate({ jobId, reason: reason.trim() }, { onSuccess: onClose })
           }
         >
-          {raiseDispute.isPending ? "Sending…" : "Hold payment & tell the worker"}
+          {raiseDispute.isPending ? "Sending…" : "Tell the worker"}
         </button>
       }
     >
       <p className="meta meta--secondary" style={{ lineHeight: 1.5 }}>
-        Payment stays on hold. The worker gets a chance to answer first — usually by coming back to
-        fix it. Nobody is penalised before they&apos;ve been heard.
+        Don&apos;t pay for work that isn&apos;t right yet. The worker gets a chance to answer first,
+        usually by coming back to fix it. Nobody is penalised before they&apos;ve been heard.
       </p>
       <div className="field">
         <label htmlFor="dispute-reason" className="field__label">

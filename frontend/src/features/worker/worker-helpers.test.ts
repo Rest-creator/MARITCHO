@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { Job, OpenJob } from "@/core/api/schemas";
 import { monthLabel, summariseMonth } from "@/features/worker/earnings";
-import { parseOfferAmount } from "@/features/worker/money-input";
+import { parseAmount } from "@/core/format/money-input";
 import {
   applyJobFilter,
   filterJobsByQuery,
   isSameFilter,
   jobsWithinReach,
+  premiumFirst,
   rankOpenJobs,
 } from "@/features/worker/open-job-filters";
 
@@ -103,7 +104,7 @@ describe("summariseMonth", () => {
   });
 });
 
-describe("parseOfferAmount", () => {
+describe("parseAmount", () => {
   it.each([
     ["35", 35],
     ["35.555", 35.56],
@@ -112,7 +113,19 @@ describe("parseOfferAmount", () => {
     ["abc", null],
     ["-3", null],
   ])("%s → %s", (raw, expected) => {
-    expect(parseOfferAmount(raw)).toBe(expected);
+    expect(parseAmount(raw)).toBe(expected);
+  });
+});
+
+describe("premiumFirst", () => {
+  it("lifts Premium jobs, except ones already answered", () => {
+    const ranked = ["near", "paid", "paid-answered"].map((job_id) => ({
+      job: openJob({ job_id, is_premium: job_id.startsWith("paid") }),
+      score: 0,
+      reasons: [],
+    }));
+    const ids = premiumFirst(ranked, new Set(["paid-answered"])).map(({ job }) => job.job_id);
+    expect(ids).toEqual(["paid", "near", "paid-answered"]);
   });
 });
 

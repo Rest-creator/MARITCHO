@@ -96,6 +96,13 @@ class CurrencyEnum(str, enum.Enum):
     ZWG = "ZWG"
 
 
+class WorkerCheckEnum(str, enum.Enum):
+    """A check a Premium employer can ask for on a job (ADR-017)."""
+
+    ID = "ID"
+    POLICE = "POLICE"
+
+
 class LedgerEntryTypeEnum(str, enum.Enum):
     """Same Postgres enum type backs both jobs' and crews' ledger tables."""
 
@@ -110,3 +117,16 @@ class DistanceBandEnum(str, enum.Enum):
     NEARBY = "NEARBY"
     MODERATE = "MODERATE"
     FAR = "FAR"
+
+
+class ReportReasonEnum(str, enum.Enum):
+    """Why one side of a job reports the other (ADR-016)."""
+
+    DIDNT_PAY = "DIDNT_PAY"
+    PAID_LESS = "PAID_LESS"
+    NOT_THERE = "NOT_THERE"
+    DIDNT_COME = "DIDNT_COME"
+    TOOK_MONEY = "TOOK_MONEY"
+    CHANGED_PRICE = "CHANGED_PRICE"
+    UNSAFE = "UNSAFE"
+    OTHER = "OTHER"

@@ -15,7 +15,12 @@ from app.apps.workers.infrastructure.models import (
     WorkerVettingModel,
 )
 from app.shared_kernel.clock import utcnow
-from app.shared_kernel.enums import GradeEnum, TradeEnum
+from app.shared_kernel.enums import (
+    GradeEnum,
+    TradeEnum,
+    VerificationStatusEnum,
+    WorkerCheckEnum,
+)
 from app.shared_kernel.ports import WorkerMatchingProfilePort
 from app.shared_kernel.value_objects import (
     WorkerProfileSnapshot,
@@ -151,3 +156,23 @@ class WorkerMatchingProfileAdapter(WorkerMatchingProfilePort):
             )
             for model in result.scalars().all()
         }
+
+    async def get_passed_checks(
+        self, worker_ids: set[uuid.UUID]
+    ) -> dict[uuid.UUID, set[WorkerCheckEnum]]:
+        if not worker_ids:
+            return {}
+        today = utcnow().date()
+        rows = await self._db.scalars(
+            select(WorkerVettingModel).where(WorkerVettingModel.worker_id.in_(worker_ids))
+        )
+        passed: dict[uuid.UUID, set[WorkerCheckEnum]] = {}
+        for model in rows.all():
+            checks = passed.setdefault(model.worker_id, set())
+            if model.id_status == VerificationStatusEnum.VERIFIED:
+                checks.add(WorkerCheckEnum.ID)
+            if is_police_clearance_current(
+                model.police_clearance_status, model.police_clearance_expires_on, today
+            ):
+                checks.add(WorkerCheckEnum.POLICE)
+        return passed

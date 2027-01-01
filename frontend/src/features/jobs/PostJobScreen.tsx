@@ -8,7 +8,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
 import { PhotoStrip } from "@/components/ui/PhotoStrip";
 import { Screen } from "@/components/ui/Screen";
-import type { Job, PricingMode, Trade } from "@/core/api/schemas";
+import type { Job, PricingMode, Trade, WorkerCheck } from "@/core/api/schemas";
 import { findNearestSuburb, mergeSuburbs, resolveSuburbForJob } from "@/core/format/suburbs";
 import {
   ALL_SKILLS,
@@ -25,6 +25,7 @@ import { useDictation } from "@/core/media/use-dictation";
 import { useMediaUploads } from "@/core/media/use-media-uploads";
 import { useUpload } from "@/core/media/use-upload";
 import { updateProfile, useLocalProfile } from "@/core/session/profile-store";
+import { CheckedWorkersChoice } from "@/features/jobs/CheckedWorkersChoice";
 import { useCreateJob, useJob, useSearchSkills, useUpdateJob } from "@/features/jobs/hooks";
 import { resolvePricingMode, splitTiming, withTiming } from "@/features/jobs/job-helpers";
 import { LocationSheet, type JobLocation } from "@/features/jobs/LocationSheet";
@@ -188,6 +189,9 @@ function PostJobForm({
   const [budget, setBudget] = useState(() =>
     initialJob && initialJob.budget_amount !== null ? String(initialJob.budget_amount) : "",
   );
+  const [requiredCheck, setRequiredCheck] = useState<WorkerCheck | null>(
+    initialJob?.required_check ?? null,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [hasPhotoFailed, setHasPhotoFailed] = useState(false);
@@ -320,6 +324,7 @@ function PostJobForm({
         problem_description: fullDescription,
         needed_by: neededBy,
         pricing_mode: pricingMode,
+        required_check: requiredCheck,
         budget_amount: hasBudget ? budgetAmount : null,
         ...(photoUrl === undefined ? {} : { problem_photo_url: photoUrl }),
       };
@@ -348,6 +353,7 @@ function PostJobForm({
       problem_description: fullDescription,
       needed_by: neededBy,
       pricing_mode: pricingMode,
+      ...(requiredCheck === null ? {} : { required_check: requiredCheck }),
       ...(hasBudget ? { budget_amount: budgetAmount } : {}),
       ...(photoUrl === undefined ? {} : { problem_photo_url: photoUrl }),
     };
@@ -647,6 +653,8 @@ function PostJobForm({
             </div>
           )}
         </fieldset>
+
+        <CheckedWorkersChoice value={requiredCheck} onChange={setRequiredCheck} />
 
         {(formError ?? createJob.error?.message ?? updateJob.error?.message) && (
           <p className="field-error" role="alert">

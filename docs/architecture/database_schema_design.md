@@ -278,9 +278,12 @@ Implemented across `POST /jobs/{id}/book`, `/quote`, and `/complete`
 
 | Job status transition | Actor | Ledger entry written | Amount |
 | :--- | :--- | :--- | :--- |
-| `MATCHED` → `BOOKED` | Buyer | `DEPOSIT_HELD` | Buyer-specified deposit |
-| `BOOKED` → `IN_PROGRESS` | Assigned worker | `BALANCE_COMMITTED` | `quote_amount - deposit_held` |
-| `IN_PROGRESS` → `COMPLETED` | Buyer (sign-off) | `RELEASED` | `quote_amount` (full payout) |
+| `MATCHED` → `BOOKED` | Buyer | none (ADR-016) | |
+| `BOOKED` → `IN_PROGRESS` | Assigned worker | `BALANCE_COMMITTED` | `quote_amount` |
+| `IN_PROGRESS` → `COMPLETED` | Buyer (sign-off) | `RELEASED` | `quote_amount` |
+
+These entries record the agreed price. No money moves through Maritcho: client
+and worker pay each other directly (ADR-016).
 
 The worker submits `labor_amount` and `materials_amount` separately at the
 quote step (ADR-003, §2.11); `quote_amount` above is always the
@@ -293,8 +296,7 @@ which is what reveals `Job.address` to that worker (the existing
 buyer/assigned-worker/OPS access check on `GET /jobs/{id}` already gates
 this correctly, since `worker_id` is only ever set at booking).
 
-A quote must exceed the deposit already held (the remaining balance
-committed must be positive). Completion writes the immutable
+Completion writes the immutable
 `RecordEntry` (buyer-submitted `what_was_done`, `client_words`, before/after
 photos) and the `RELEASED` ledger entry in the same transaction.
 
@@ -306,7 +308,7 @@ rule:
 
 | Job status transition | Actor | Effect |
 | :--- | :--- | :--- |
-| `IN_PROGRESS` → `DISPUTED` | Buyer | Opens a `Dispute` row (`OPEN`). No ledger entry is written — freezing means the existing `DEPOSIT_HELD`/`BALANCE_COMMITTED` entries simply aren't released while the status blocks `/complete`. |
+| `IN_PROGRESS` → `DISPUTED` | Buyer | Opens a `Dispute` row (`OPEN`). No ledger entry is written; the status blocks `/complete`. |
 | `DISPUTED` → `IN_PROGRESS` | Assigned worker | Records `worker_response` (+ optional before/after photo URLs) on the open `Dispute`, resolves it to `RESOLVED_RETURN_VISIT`, and sends the job back to `IN_PROGRESS` — the default outcome is a return visit, never an automatic refund. |
 
 A disputed worker's standing is *frozen, not dropped*: `is_worker_disputed()`
@@ -334,16 +336,14 @@ named explicitly as **Stage Two** scope. This was built now at the user's
 request, inventing the design from scratch since nothing else in the docs
 specifies it.
 
-### 6.1. Roster management (`app/routers/crews.py`)
+### 6.1. Roster management (`app/apps/crews/domain/services/roster.py`)
 
-An `AGGREGATOR` (crew lead, e.g. persona "Baba Moyo") creates one crew
-(`CREWS.lead_id` is unique — one crew per lead) and directly adds/removes
-`WORKER` members via `POST`/`DELETE /crews/me/members`. There is no invite/
-accept sub-workflow: `CREW_MEMBERS` is a plain join table with no status
-column, so membership is simply managed by the lead, unlike a job's
-"pass costs nothing" worker autonomy.
+Any `WORKER` (or an `AGGREGATOR` account) can lead one crew (`CREWS.lead_id` is unique);
+a lead who is a worker is its first member. Workers are invited by phone number or id and
+join by accepting: `CREW_MEMBERS.accepted_at` is null until then, and only accepted members
+count for matching (ADR-015). Either side can end a membership at any time.
 
-### 6.2. Crew matching (`app/crew_matching.py`)
+### 6.2. Crew matching (`app/apps/crews/domain/matching.py`)
 
 For a `CrewOrder`, every crew is scored by how many of its members: have a
 `Skill` in the order's trade, a `ServiceArea` within `MODERATE` distance of
@@ -355,15 +355,17 @@ crew already committed to another active order (`is_crew_busy`) is excluded
 entirely — **a crew is booked as a whole**, there is no sub-crew assignment
 model, so it can't serve two orders at once even if oversized for both.
 
-### 6.3. Booking, ledger and lifecycle (`app/routers/crew_orders.py`)
+### 6.3. Booking, ledger and lifecycle (`app/apps/crews/domain/services/booking.py`)
 
 A parallel structure to the Quick Hire job lifecycle, deliberately kept
 separate rather than overloading `LEDGER_ENTRIES`/`JOBS`:
 
 | Order status transition | Actor | Ledger entry written | Amount |
 | :--- | :--- | :--- | :--- |
-| `MATCHED` → `BOOKED` | Buyer | `DEPOSIT_HELD` | Buyer-specified deposit |
-| `BOOKED` → `IN_PROGRESS` | Crew lead | `BALANCE_COMMITTED` | `quote_amount - deposit_held` |
+| `MATCHED` → `BOOKED` | Buyer | none (ADR-016) | |
+| `BOOKED` → `MATCHED` | Crew lead (declines) | none; sets `declined_at` | |
+| `REQUESTED`/`MATCHED` → `CANCELLED` | Buyer | none | |
+| `BOOKED` → `IN_PROGRESS` | Crew lead | `BALANCE_COMMITTED` | `quote_amount` |
 | `IN_PROGRESS` → `COMPLETED` | Buyer (sign-off) | `RELEASED` | `quote_amount` (full payout) |
 
 As with Quick Hire, the crew lead submits `labor_amount`/`materials_amount`
@@ -380,8 +382,8 @@ tracking per member, despite the business case naming that as the Crew Hire
 value proposition; building that would mean designing a whole
 attendance-record system with nothing in the docs to base it on.
 
-**Explicitly not built:** dispute handling and `REFUNDED` entries for crew
-orders (no `CrewOrderDispute` equivalent exists), and any accounting for
+**Explicitly not built:** disputes or refunds for crew orders once work has
+started (no `CrewOrderDispute` equivalent exists), and any accounting for
 partial-crew assignment (sending only some of a crew's members to a job
 while the rest stay available elsewhere).
 
@@ -457,6 +459,10 @@ actually consumes. A per-trade grading refinement, if ever needed, is a
 separate future scope.
 
 ## 10. Multi-Currency Ledger and EcoCash Integration (ADR-002, implemented `22a5feb5dcce`)
+
+**Replaced in part by ADR-016:** booking no longer collects anything, so the
+gateway, its config table and the callback log are unused. The `currency`
+columns remain. The rest of this section describes the unused integration.
 
 **Revision note:** the original draft of ADR-002 specified a worker-funded
 commission wallet for cash-settled jobs. That was caught and reverted
@@ -738,3 +744,45 @@ Zimbabwean day they used Maritcho signed in.
 
 `DISPUTES` gains `closed_by_id`, `closed_at` and `staff_note` (all nullable), set when
 staff close a dispute the worker hasn't answered. `worker_response` stays empty.
+
+## 23. Reports about people, and reviews of crew orders (ADR-016, migration `c8e4a2b97d31`)
+
+`PERSON_REPORTS`: one person reporting the other party to a job or crew order.
+
+| Column | Meaning |
+| :--- | :--- |
+| `job_id` / `crew_order_id` | Exactly one is set (`check_person_report_one_work`) |
+| `reporter_id`, `subject_id` | Who reported, and who it is about |
+| `reason`, `details` | `reportreason` value; `details` is required for `OTHER` |
+| `closed_at`, `closed_by` | Null until staff finish with it |
+| `outcome`, `staff_note` | `UPHELD` or `DISMISSED`, and what staff found |
+
+Two partial unique indexes (`uq_person_reports_open_job`, `uq_person_reports_open_crew_order`)
+allow one open report per reporter per piece of work, even if two requests arrive together.
+
+`REVIEWS.job_id` is now nullable beside a new `crew_order_id`; `check_review_one_work` requires
+exactly one, and `uq_reviews_crew_order_direction` allows one review each way per crew order.
+
+`CREW_ORDERS.declined_at` is when a crew last turned the order down, so the client can be told.
+
+## 24. Commission and Premium (ADR-017, migration `d4b6e1f09a52`)
+
+`BILLING_SETTINGS`: the rates and the EcoCash number to pay. Rows are only added; the newest
+applies. With no rows, or no `pay_to_phone`, nothing is charged and Premium is open to everyone.
+
+`COMMISSION_ENTRIES`: what each worker owes, one line per change. The sum of `amount` is the debt.
+
+| `kind` | `amount` | Written by |
+| :--- | :--- | :--- |
+| `CHARGE` | positive | Sign-off, in the same transaction; one per job or crew order |
+| `PAYMENT` | negative | Staff; `note` is the payment reference and is unique |
+| `WAIVER` | negative | Staff, for example when the client never paid |
+| `CORRECTION` | positive | Staff, to undo a mistake |
+
+Updates and deletes are refused by the same `prevent_mutation()` trigger as the ledger tables.
+
+`PREMIUM_PERIODS`: paid months per employer (`starts_at`, `ends_at`, `amount`, `reference`,
+`cancelled_at`). A reference is unique among periods that aren't cancelled.
+
+`JOBS.commission_percent` and `CREW_ORDERS.commission_percent` hold the rate fixed at hire; null
+means no charge. `JOBS.required_check` (`ID`, `POLICE` or null) limits who may take a job.

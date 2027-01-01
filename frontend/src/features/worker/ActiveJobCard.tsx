@@ -9,6 +9,7 @@ import type { Job } from "@/core/api/schemas";
 import { formatMoney } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
 import { splitTiming } from "@/features/jobs/job-helpers";
+import { ReportButton } from "@/features/reports/ReportButton";
 import { QuoteSheet } from "@/features/worker/QuoteSheet";
 import { RespondSheet } from "@/features/worker/RespondSheet";
 
@@ -67,7 +68,7 @@ export function ActiveJobCard({ job, offeredAmount }: Props) {
       {job.status === "IN_PROGRESS" && (
         <div className="banner banner--quiet" style={{ marginTop: 10 }}>
           <Icon name="check" size={16} />
-          When you&apos;re done, the client checks the work and releases payment.
+          When you&apos;re done, the client checks the work and pays you directly.
         </div>
       )}
 
@@ -107,6 +108,8 @@ export function ActiveJobCard({ job, offeredAmount }: Props) {
           </span>
         )}
       </div>
+
+      <ReportButton work={{ jobId: job.id }} about="client" otherName="the client" />
 
       {sheet === "quote" && (
         <QuoteSheet job={job} offeredAmount={offeredAmount} onClose={() => setSheet(null)} />

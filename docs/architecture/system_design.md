@@ -3,7 +3,7 @@
 ## 1. System Topology
 Maritcho utilizes a modular monolithic backend designed for self-hosted containerized deployment, communicating with Progressive Web App (PWA) and native mobile clients.
 
-Internally, the backend follows Clean Architecture combined with domain-based "apps" (`app/apps/{accounts,suburbs,payments,workers,jobs,crews}/`, each with `domain/`/`infrastructure/`/`interface_adapters/` layers), plus `app/core/` (shared framework code) and `app/shared_kernel/` (framework-free vocabulary and cross-app ports) — see ADR-007 for the full rationale. This is an internal code-organization decision only: the HTTP contract, Postgres schema, and business behavior described below are unchanged by it.
+Internally, the backend follows Clean Architecture combined with domain-based "apps" (`app/apps/{accounts,suburbs,payments,workers,jobs,crews,messaging,reviews,media,admin}/`, each with `domain/`/`infrastructure/`/`interface_adapters/` layers), plus `app/core/` (shared framework code) and `app/shared_kernel/` (framework-free vocabulary and cross-app ports) — see ADR-007 for the full rationale and ADR-015 for the boundaries between customer and staff code and the tests that enforce them. This is an internal code-organization decision only: the HTTP contract, Postgres schema, and business behavior described below are unchanged by it.
 
 The architecture consists of:
 - **Client Tier:** Flutter mobile app in `mobile/` (APP-001/002): offline-first, with on-site work queued on the phone and sent when there is signal. Next.js PWA for web access in `frontend/` (WEB-001..003, 2026-10-13). Its server is the **single backend-for-frontend for both the PWA and the Flutter app** (ADR-009, 2026-10-14): both call `/api/*`, which owns the client contract and translates to FastAPI (`frontend/src/server/backend-routes.ts`); the PWA's JWT lives in an httpOnly cookie, the app's is returned at sign-in and sent as a bearer token. Chat still connects straight to `/jobs/{id}/ws`. **WhatsApp Business API intake (planned, not yet built):** named as explicit Stage One scope in `docs/discovery/business_case.md`, but no WhatsApp integration code exists anywhere in `app/` today — see ADR-006. This line previously read as if the integration existed; corrected 2026-09-18.
@@ -44,7 +44,7 @@ auto-generated OpenAPI docs) rather than through any of the dashed clients.
 4. **Standing:** Computed metrics (grade, on-time rate, dispute rate, fill rate).
 5. **Crew:** Lead ID + Member IDs.
 6. **Job:** Request (voice/text/photo), spec, booking, quote, evidence, sign-off.
-7. **Ledger & Record Entry:** Immutable transaction history. Deposit, balance, release. What was done, where, when, proof.
+7. **Ledger & Record Entry:** Immutable record of the agreed price and sign-off; people pay each other directly (ADR-016). What was done, where, when, proof. Sign-off also adds the worker's commission (ADR-017, `app/apps/billing`).
 
 ## 4. Observability & Telemetry
 - **Tracing:** OpenTelemetry SDK configured in FastAPI to generate W3C Trace Contexts.

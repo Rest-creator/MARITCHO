@@ -342,6 +342,23 @@ function responsesFor(who: Who): Record<string, Reply> {
     // The world as designed: uploads exist (POST-only route → 405 on GET).
     "GET media": { status: 405, json: { detail: "Method Not Allowed" } },
     "GET messages/unread": ok([] as ConversationUnread[]),
+    // Commission and Premium (ADR-017), switched on.
+    "GET billing/me": ok({
+      is_live: true,
+      commission_percent: "10.00",
+      owing_limit: "20.00",
+      owed: who === "WORKER" ? "4.00" : "0.00",
+      is_blocked: false,
+      premium_price: "10.00",
+      premium_until: null,
+      pay_to_phone: "+263770000009",
+      pay_to_name: "Maritcho",
+    }),
+    // Crews (ADR-015): nobody has started one yet.
+    "GET crews/me": { status: 404, json: { detail: "No crew registered" } },
+    "GET crews/memberships": ok([]),
+    "GET crew-orders/mine": ok([]),
+    "GET crew-orders/assigned": ok([]),
   };
 }
 

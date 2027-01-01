@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from app.apps.media import router as media_router
+from app.apps.media.infrastructure import storage as media_storage
 from tests.conftest import auth_headers
 
 JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"\xff\xd9"
@@ -12,7 +12,7 @@ JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"\xff\xd9"
 def media_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Each test writes to its own temp dir instead of the repo's storage/."""
     root = tmp_path / "media"
-    monkeypatch.setattr(media_router, "MEDIA_ROOT", root)
+    monkeypatch.setattr(media_storage, "MEDIA_ROOT", root)
     return root
 
 
@@ -57,7 +57,7 @@ async def test_unwritable_storage_gives_a_clear_503_not_a_bare_500(
     # with an OSError, like a root-owned volume does for the `app` user.
     blocker = tmp_path / "not-a-directory"
     blocker.write_text("x")
-    monkeypatch.setattr(media_router, "MEDIA_ROOT", blocker / "media")
+    monkeypatch.setattr(media_storage, "MEDIA_ROOT", blocker / "media")
 
     response = await client.post(
         "/media/upload",

@@ -13,7 +13,12 @@ const EMPLOYER_TABS: readonly TabItem[] = [
     icon: "users",
     matches: ["/employer/workers/"],
   },
-  { href: "/employer/jobs", label: "My jobs", icon: "briefcase", matches: ["/employer/jobs/"] },
+  {
+    href: "/employer/jobs",
+    label: "My jobs",
+    icon: "briefcase",
+    matches: ["/employer/jobs/", "/employer/crews/"],
+  },
   { href: MESSAGES_HREF, label: "Messages", icon: "chat" },
   { href: "/employer/account", label: "Account", icon: "user" },
 ];

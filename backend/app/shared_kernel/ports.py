@@ -11,13 +11,14 @@ import uuid
 from abc import ABC, abstractmethod
 from decimal import Decimal
 
-from app.shared_kernel.enums import TradeEnum
+from app.shared_kernel.enums import CurrencyEnum, TradeEnum, WorkerCheckEnum
 from app.shared_kernel.value_objects import (
     WorkerJobStats,
     WorkerProfileSnapshot,
     WorkerServiceAreaSnapshot,
     WorkerStandingSnapshot,
 )
+from app.shared_kernel.work import WorkRef
 
 
 class WorkerAvailabilityPort(ABC):
@@ -84,13 +85,48 @@ class WorkerMatchingProfilePort(ABC):
         self, worker_ids: set[uuid.UUID]
     ) -> dict[uuid.UUID, WorkerProfileSnapshot]: ...
 
+    @abstractmethod
+    async def get_passed_checks(
+        self, worker_ids: set[uuid.UUID]
+    ) -> dict[uuid.UUID, set[WorkerCheckEnum]]:
+        """Checks Maritcho has done and that still count today."""
+
+
+class CommissionPort(ABC):
+    """What workers pay Maritcho for finished work (ADR-017). Owned by the
+    billing app, consumed by jobs and crews."""
+
+    @abstractmethod
+    async def percent_for_new_work(self, currency: CurrencyEnum) -> Decimal | None:
+        """The rate to fix on work being booked now; None when nothing is charged."""
+
+    @abstractmethod
+    async def charge(
+        self, *, work: WorkRef, worker_id: uuid.UUID, price: Decimal, percent: Decimal | None
+    ) -> None:
+        """Adds the commission to what the worker owes. Does not commit."""
+
+    @abstractmethod
+    async def get_blocked_ids(self, worker_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+        """Who owes too much to take new work."""
+
+
+class PremiumPort(ABC):
+    """Which employers pay for Premium (ADR-017). Owned by the billing app."""
+
+    @abstractmethod
+    async def get_premium_ids(self, person_ids: set[uuid.UUID]) -> set[uuid.UUID]: ...
+
+    @abstractmethod
+    async def can_use_premium(self, person_id: uuid.UUID) -> bool:
+        """True with Premium, and for everyone until Maritcho starts selling it."""
+
 
 class PaymentCollectionPort(ABC):
-    """Initiate a digital collection request against a buyer, for the
-    platform's booking fee (ADR-002).
+    """Ask a buyer for money through a gateway (ADR-002).
 
-    Owned by the payments app (`EcoCashGateway` implements this), consumed
-    by both the jobs and crews apps' booking use cases.
+    Owned by the payments app (`EcoCashGateway` implements this). Nothing
+    calls it: since ADR-016 people pay each other outside Maritcho.
     """
 
     @abstractmethod
@@ -114,3 +150,17 @@ class SuburbLookupPort(ABC):
 
     @abstractmethod
     async def get_coords(self, names: set[str]) -> dict[str, tuple[Decimal, Decimal]]: ...
+
+
+class MediaAudiencePort(ABC):
+    """What an uploaded file is used for, which decides who may open it.
+
+    Owned by the workers app (it holds identity documents and evidence of
+    completed work), consumed by the media app.
+    """
+
+    @abstractmethod
+    async def is_identity_document(self, media_id: uuid.UUID) -> bool: ...
+
+    @abstractmethod
+    async def is_work_photo(self, media_id: uuid.UUID) -> bool: ...

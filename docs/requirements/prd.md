@@ -17,7 +17,8 @@
 - **Standing:** Grade, on-time rate, dispute rate, fill rate. Computed, never assigned.
 - **Crew:** Lead + members.
 - **Job:** Request, spec, booking, quote, evidence, sign-off.
-- **Ledger Entry:** Deposit, balance, release.
+- **Ledger Entry:** Agreed price and sign-off. A record only; no money passes through Maritcho (ADR-016).
+- **Report:** One party telling staff about the other: why, which job, and what staff found.
 - **Record Entry:** What was done, where, when, for whom, proof, their words. Immutable once signed off.
 
 ## 3. User Journeys & Business Rules
@@ -25,10 +26,10 @@
 ### 3.1. The Quick Hire Job Lifecycle
 1. **Request:** Buyer describes problem (voice, photo, or text).
 2. **Matching:** System returns exactly three workers. Match is based on: meaning (not keyword), declared service area/distance, availability, and standing. *Rule: If we cannot say why, we do not show them.*
-3. **Booking & Deposit:** Buyer sees price band, books, and pays a deposit. Address is revealed *only* at this moment.
-4. **Acceptance:** Worker is alerted, sees deposit is secured, and accepts. *Rule: Passing on a job costs nothing and does not affect ranking.*
+3. **Booking:** Buyer sees the price and books. Nothing is paid to Maritcho (ADR-016). Address is revealed *only* at this moment.
+4. **Acceptance:** Worker is alerted and accepts. *Rule: Passing on a job costs nothing and does not affect ranking.*
 5. **Execution:** Worker travels, checks in (offline capability), prices the job standing in front of it (buyer approves quote), works, and takes before/after photographs.
-6. **Completion:** Buyer signs off and rates. Balance is released same-day. Record entry is written.
+6. **Completion:** Buyer signs off and pays the worker directly. Each rates the other, and either can report the other to staff. Record entry is written.
 
 ### 3.2. Dispute Resolution
 - **Rule:** Design for the worker's worst day.
@@ -45,7 +46,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Matching** | Returning a shortlist | A buyer submits a plumbing request | The matching engine runs | It must return exactly 3 candidates with an explanation for each. |
 | **Booking** | Hiding addresses | A buyer is browsing the 3 candidates | The buyer views a profile | The worker's location must only show suburb and distance band. |
-| **Booking** | Revealing addresses | A buyer selects a worker | The buyer pays the deposit | The exact job address is revealed to the worker. |
+| **Booking** | Revealing addresses | A buyer selects a worker | The buyer books them | The exact job address is revealed to the worker. |
 | **Declining** | Passing on a job | A worker receives a job alert | The worker taps "Pass" | The worker's standing and ranking must not decrease. |
 | **Disputes** | Initiating a dispute | A buyer marks "unhappy" | The dispute workflow triggers | The worker's standing is frozen (not dropped) pending their response. |
 | **Records** | Modifying a record | A job is signed off | An admin tries to edit the record | The system must block edits and only allow appending corrections. |

@@ -8,24 +8,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.apps.accounts.infrastructure.models import PersonModel
+from app.apps.crews.domain.entities import CrewOrderStatusEnum
+from app.apps.crews.infrastructure.models import CrewModel, CrewOrderModel
 from app.apps.jobs.domain.entities import JobStatusEnum
 from app.apps.jobs.infrastructure.models import DisputeModel, JobModel, RecordEntryModel
 from app.apps.reviews.domain.entities import (
-    JobReviewContext,
     PublicReview,
     ReportedReview,
     Review,
+    ReviewContext,
 )
-from app.apps.reviews.domain.repositories import JobReviewContextPort, ReviewRepository
+from app.apps.reviews.domain.repositories import ReviewContextPort, ReviewRepository
 from app.apps.reviews.domain.rules import first_name
 from app.apps.reviews.infrastructure.models import ReviewModel, visible_review_clause
 from app.shared_kernel.enums import ReviewDirectionEnum, ReviewTagEnum
+from app.shared_kernel.work import WorkRef
 
 
 def _to_entity(model: ReviewModel) -> Review:
     return Review(
         id=model.id,
-        job_id=model.job_id,
+        work=WorkRef(job_id=model.job_id, crew_order_id=model.crew_order_id),
         direction=model.direction,
         author_id=model.author_id,
         subject_id=model.subject_id,
@@ -52,8 +55,13 @@ class SqlAlchemyReviewRepository(ReviewRepository):
         model = await self._db.get(ReviewModel, review_id)
         return _to_entity(model) if model else None
 
-    async def for_job(self, job_id: uuid.UUID) -> Sequence[Review]:
-        rows = await self._db.scalars(select(ReviewModel).where(ReviewModel.job_id == job_id))
+    async def for_work(self, work: WorkRef) -> Sequence[Review]:
+        is_this_work = (
+            ReviewModel.job_id == work.job_id
+            if work.job_id is not None
+            else ReviewModel.crew_order_id == work.crew_order_id
+        )
+        rows = await self._db.scalars(select(ReviewModel).where(is_this_work))
         return [_to_entity(model) for model in rows.all()]
 
     async def add(self, review: Review) -> None:
@@ -62,6 +70,7 @@ class SqlAlchemyReviewRepository(ReviewRepository):
             ReviewModel(
                 id=review.id,
                 job_id=review.job_id,
+                crew_order_id=review.crew_order_id,
                 buyer_id=review.author_id if is_about_worker else review.subject_id,
                 worker_id=review.subject_id if is_about_worker else review.author_id,
                 direction=review.direction,
@@ -132,9 +141,15 @@ class SqlAlchemyReviewRepository(ReviewRepository):
         offset: int,
     ) -> Sequence[PublicReview]:
         rows = await self._db.execute(
-            select(ReviewModel, PersonModel.display_name, PersonModel.home_suburb, JobModel.trade)
+            select(
+                ReviewModel,
+                PersonModel.display_name,
+                PersonModel.home_suburb,
+                func.coalesce(JobModel.trade, CrewOrderModel.trade),
+            )
             .join(PersonModel, PersonModel.id == ReviewModel.author_id)
-            .join(JobModel, JobModel.id == ReviewModel.job_id)
+            .outerjoin(JobModel, JobModel.id == ReviewModel.job_id)
+            .outerjoin(CrewOrderModel, CrewOrderModel.id == ReviewModel.crew_order_id)
             .where(
                 ReviewModel.subject_id == subject_id,
                 ReviewModel.direction == direction,
@@ -194,11 +209,38 @@ class SqlAlchemyReviewRepository(ReviewRepository):
         ]
 
 
-class SqlAlchemyJobReviewContextAdapter(JobReviewContextPort):
+class SqlAlchemyReviewContextAdapter(ReviewContextPort):
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
 
-    async def get(self, job_id: uuid.UUID) -> JobReviewContext | None:
+    async def get(self, work: WorkRef) -> ReviewContext | None:
+        if work.job_id is not None:
+            return await self._job(work, work.job_id)
+        return await self._crew_order(work)
+
+    async def _crew_order(self, work: WorkRef) -> ReviewContext | None:
+        row = (
+            await self._db.execute(
+                select(CrewOrderModel, CrewModel.lead_id)
+                .outerjoin(CrewModel, CrewModel.id == CrewOrderModel.crew_id)
+                .where(CrewOrderModel.id == work.crew_order_id)
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        order, lead_id = row
+        is_completed = order.status == CrewOrderStatusEnum.COMPLETED
+        return ReviewContext(
+            work=work,
+            buyer_id=order.buyer_id,
+            worker_id=lead_id,
+            is_completed=is_completed,
+            # Nothing changes an order after its sign-off.
+            signed_off_at=order.updated_at if is_completed else None,
+            had_dispute=False,
+        )
+
+    async def _job(self, work: WorkRef, job_id: uuid.UUID) -> ReviewContext | None:
         job = await self._db.get(JobModel, job_id)
         if job is None:
             return None
@@ -209,8 +251,8 @@ class SqlAlchemyJobReviewContextAdapter(JobReviewContextPort):
             select(func.count()).select_from(DisputeModel).where(DisputeModel.job_id == job_id)
         )
         is_completed = job.status == JobStatusEnum.COMPLETED
-        return JobReviewContext(
-            job_id=job.id,
+        return ReviewContext(
+            work=work,
             buyer_id=job.buyer_id,
             worker_id=job.worker_id,
             is_completed=is_completed,
@@ -218,7 +260,6 @@ class SqlAlchemyJobReviewContextAdapter(JobReviewContextPort):
             # resolved dispute) falls back to its last update.
             signed_off_at=signed_off_at or (job.updated_at if is_completed else None),
             had_dispute=bool(dispute_count),
-            trade=job.trade,
         )
 
 
