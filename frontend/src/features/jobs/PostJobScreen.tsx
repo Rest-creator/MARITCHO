@@ -8,7 +8,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { Icon } from "@/components/ui/Icon";
 import { PhotoStrip } from "@/components/ui/PhotoStrip";
 import { Screen } from "@/components/ui/Screen";
-import type { Job, PricingMode, Trade } from "@/core/api/schemas";
+import type { Job, PricingMode, Trade, WorkerCheck } from "@/core/api/schemas";
 import { findNearestSuburb, mergeSuburbs, resolveSuburbForJob } from "@/core/format/suburbs";
 import {
   ALL_SKILLS,
@@ -25,6 +25,7 @@ import { useDictation } from "@/core/media/use-dictation";
 import { useMediaUploads } from "@/core/media/use-media-uploads";
 import { useUpload } from "@/core/media/use-upload";
 import { updateProfile, useLocalProfile } from "@/core/session/profile-store";
+import { CheckedWorkersChoice } from "@/features/jobs/CheckedWorkersChoice";
 import { useCreateJob, useJob, useSearchSkills, useUpdateJob } from "@/features/jobs/hooks";
 import { resolvePricingMode, splitTiming, withTiming } from "@/features/jobs/job-helpers";
 import { LocationSheet, type JobLocation } from "@/features/jobs/LocationSheet";
@@ -109,7 +110,7 @@ export function validatePostJob(
   pricingMode: PricingMode = "NEGOTIABLE",
   budget: string = "",
 ): string | null {
-  if (skill === null || skill.trade === null) return "Pick who you need first.";
+  if (skill === null) return "Pick who you need first.";
   if (description.trim().length < 5)
     return "Say a few words about the job — or tap the mic and say it.";
   if (location.suburb.trim() === "" || location.address.trim() === "")
@@ -188,6 +189,9 @@ function PostJobForm({
   const [budget, setBudget] = useState(() =>
     initialJob && initialJob.budget_amount !== null ? String(initialJob.budget_amount) : "",
   );
+  const [requiredCheck, setRequiredCheck] = useState<WorkerCheck | null>(
+    initialJob?.required_check ?? null,
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [hasPhotoFailed, setHasPhotoFailed] = useState(false);
@@ -201,9 +205,7 @@ function PostJobForm({
       .map((hit) => findSkill(hit.id))
       .filter(
         (item): item is SkillOption =>
-          item !== undefined &&
-          item.trade !== null &&
-          !localPredictions.some((local) => local.id === item.id),
+          item !== undefined && !localPredictions.some((local) => local.id === item.id),
       ),
   ].slice(0, 6);
   const allSuburbs = mergeSuburbs(suburbs.data);
@@ -273,7 +275,7 @@ function PostJobForm({
   async function submit(isWithoutPhoto: boolean): Promise<void> {
     const problem = validatePostJob(effectiveSkill, description, location, pricingMode, budget);
     setFormError(problem);
-    if (problem !== null || effectiveSkill === null || effectiveSkill.trade === null) return;
+    if (problem !== null || effectiveSkill === null) return;
 
     const photoUrl = isWithoutPhoto ? undefined : await photoUrlFor(photos[0]);
     if (photoUrl === "failed") return;
@@ -322,6 +324,7 @@ function PostJobForm({
         problem_description: fullDescription,
         needed_by: neededBy,
         pricing_mode: pricingMode,
+        required_check: requiredCheck,
         budget_amount: hasBudget ? budgetAmount : null,
         ...(photoUrl === undefined ? {} : { problem_photo_url: photoUrl }),
       };
@@ -350,6 +353,7 @@ function PostJobForm({
       problem_description: fullDescription,
       needed_by: neededBy,
       pricing_mode: pricingMode,
+      ...(requiredCheck === null ? {} : { required_check: requiredCheck }),
       ...(hasBudget ? { budget_amount: budgetAmount } : {}),
       ...(photoUrl === undefined ? {} : { problem_photo_url: photoUrl }),
     };
@@ -649,6 +653,8 @@ function PostJobForm({
             </div>
           )}
         </fieldset>
+
+        <CheckedWorkersChoice value={requiredCheck} onChange={setRequiredCheck} />
 
         {(formError ?? createJob.error?.message ?? updateJob.error?.message) && (
           <p className="field-error" role="alert">

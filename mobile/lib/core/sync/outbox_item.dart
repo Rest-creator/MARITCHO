@@ -8,7 +8,7 @@ enum OutboxStatus {
   /// Delivered; kept briefly only so the UI can stop showing it.
   sent,
 
-  /// The backend refused it for good (e.g. the price is below the deposit).
+  /// The backend refused it for good (e.g. the job is already priced).
   /// Kept with its reason so the worker sees it — never silently dropped.
   failed,
 }

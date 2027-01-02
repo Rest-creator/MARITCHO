@@ -124,7 +124,10 @@ export function WelcomeScreen() {
         style={{ marginTop: 20, textAlign: "center", fontSize: 14 }}
       >
         Already have an account?{" "}
-        <Link href="/signup?mode=signin" style={{ fontWeight: 600, color: "var(--color-primary-accent, #00abe3)" }}>
+        <Link
+          href="/signup?mode=login"
+          style={{ fontWeight: 600, color: "var(--color-primary-accent, #00abe3)" }}
+        >
           Log in
         </Link>
       </p>

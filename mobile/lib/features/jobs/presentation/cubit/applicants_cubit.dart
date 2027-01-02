@@ -22,7 +22,6 @@ class ApplicantsCubit extends Cubit<ApplicantsState> {
   Future<void> hireWorker({
     required String jobId,
     required String workerId,
-    required double depositAmount,
   }) async {
     final current = state;
     if (current is ApplicantsLoaded) {
@@ -32,7 +31,6 @@ class ApplicantsCubit extends Cubit<ApplicantsState> {
     final result = await _jobsRepository.bookJob(
       jobId: jobId,
       workerId: workerId,
-      depositAmount: depositAmount,
     );
 
     result.fold(

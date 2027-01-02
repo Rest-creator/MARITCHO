@@ -20,7 +20,8 @@ class JobTrackingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (ctx) => JobTrackingCubit(ctx.read<JobsRepository>()),
+      create: (ctx) =>
+          JobTrackingCubit(ctx.read<JobsRepository>())..refresh(job.id),
       child: _JobTrackingView(job: job),
     );
   }
@@ -40,13 +41,8 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
   final _commentController = TextEditingController();
   final ReviewDraft _reviewDraft = ReviewDraft();
 
-  bool _isDisputed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _isDisputed = widget.job.status == 'DISPUTED';
-  }
+  late Job _job = widget.job;
+  late bool _isDisputed = _job.status == 'DISPUTED';
 
   @override
   void dispose() {
@@ -59,7 +55,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.job.trade),
+        title: Text(_job.trade),
         actions: [
           IconButton(
             icon: const Icon(Icons.chat_bubble_outline),
@@ -67,10 +63,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
             onPressed: () {
               Navigator.of(context).pushNamed(
                 '/chat',
-                arguments: {
-                  'jobId': widget.job.id,
-                  'jobTitle': widget.job.trade,
-                },
+                arguments: {'jobId': _job.id, 'jobTitle': _job.trade},
               );
             },
           ),
@@ -80,12 +73,23 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
         listener: (context, state) {
           if (!mounted) return;
 
-          if (state is JobTrackingSuccess) {
-            _submitPostCompletionReview();
+          if (state is JobTrackingRefreshed) {
+            setState(() {
+              _job = state.job;
+              _isDisputed = state.job.status == 'DISPUTED';
+            });
+          } else if (state is JobTrackingRefreshFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Job confirmed done & payment released.'),
+                content: Text(
+                  "Couldn't check for changes. Pull down to try again.",
+                ),
               ),
+            );
+          } else if (state is JobTrackingSuccess) {
+            _submitPostCompletionReview();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Job confirmed done.')),
             );
             Navigator.of(context).popUntil((route) => route.isFirst);
           } else if (state is JobTrackingFailure) {
@@ -99,131 +103,140 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
         },
         builder: (context, state) {
           final isSubmitting = state is JobTrackingSubmitting;
-          final canComplete =
-              widget.job.status == 'IN_PROGRESS' && !_isDisputed;
+          final canComplete = _job.status == 'IN_PROGRESS' && !_isDisputed;
 
-          return Padding(
-            padding: const EdgeInsets.all(20),
-            child: ListView(
-              children: [
-                _buildStatusBanner(),
-                const SizedBox(height: 12),
-                Text('Location: ${widget.job.suburb}'),
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.chat, color: Colors.blueGrey),
-                    title: const Text('Message worker'),
-                    subtitle: const Text(
-                      'Discuss job, arrival or instructions',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).pushNamed(
-                        '/chat',
-                        arguments: {
-                          'jobId': widget.job.id,
-                          'jobTitle': widget.job.trade,
-                        },
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (canComplete) ...[
-                  TextField(
-                    controller: _whatWasDoneController,
-                    decoration: const InputDecoration(
-                      labelText: 'What was done',
-                      hintText: 'e.g. Fixed leaking sink pipe under counter',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ReviewPanel(
-                    draft: _reviewDraft,
-                    onChanged: (updated) {
-                      setState(() {});
-                    },
-                  ),
+          return RefreshIndicator(
+            onRefresh: () => context.read<JobTrackingCubit>().refresh(_job.id),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  _buildStatusBanner(),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _commentController,
-                    decoration: const InputDecoration(
-                      labelText: 'Review comment (Optional)',
-                      hintText: 'Any words for the worker...',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      backgroundColor: AppTheme.primaryBlueGray,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: isSubmitting ? null : _confirmDone,
-                    child: isSubmitting
-                        ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Confirm Done & Release Payment',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                  ),
+                  Text('Location: ${_job.suburb}'),
+                  if (_job.quoteAmount case final price?) ...[
+                    const SizedBox(height: 4),
+                    Text('Price: US\$${price.toStringAsFixed(2)}'),
+                  ],
                   const SizedBox(height: 16),
-                  Center(
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.red.shade700,
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.chat, color: Colors.blueGrey),
+                      title: const Text('Message worker'),
+                      subtitle: const Text(
+                        'Discuss job, arrival or instructions',
                       ),
-                      icon: const Icon(Icons.warning_amber),
-                      label: const Text("Something's not right? Raise concern"),
-                      onPressed: () {
-                        DisputeSheet.show(
-                          context,
-                          jobId: widget.job.id,
-                          jobsRepository: context.read<JobsRepository>(),
-                          onDisputeRaised: () {
-                            setState(() {
-                              _isDisputed = true;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Concern reported. Payment frozen.',
-                                ),
-                              ),
-                            );
-                          },
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).pushNamed(
+                          '/chat',
+                          arguments: {'jobId': _job.id, 'jobTitle': _job.trade},
                         );
                       },
                     ),
                   ),
-                ] else if (_isDisputed) ...[
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red.shade200),
+                  const SizedBox(height: 20),
+                  if (canComplete) ...[
+                    TextField(
+                      controller: _whatWasDoneController,
+                      decoration: const InputDecoration(
+                        labelText: 'What was done',
+                        hintText: 'e.g. Fixed leaking sink pipe under counter',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.lock, color: Colors.red.shade700),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Text(
-                            'Payment is frozen while this concern is open. The worker has been notified to respond.',
-                            style: TextStyle(fontSize: 13),
-                          ),
+                    const SizedBox(height: 16),
+                    ReviewPanel(
+                      draft: _reviewDraft,
+                      onChanged: (updated) {
+                        setState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _commentController,
+                      decoration: const InputDecoration(
+                        labelText: 'Review comment (Optional)',
+                        hintText: 'Any words for the worker...',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        backgroundColor: AppTheme.primaryBlueGray,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: isSubmitting ? null : _confirmDone,
+                      child: isSubmitting
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              'Confirm Done',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red.shade700,
                         ),
-                      ],
+                        icon: const Icon(Icons.warning_amber),
+                        label: const Text(
+                          "Something's not right? Raise concern",
+                        ),
+                        onPressed: () {
+                          DisputeSheet.show(
+                            context,
+                            jobId: _job.id,
+                            jobsRepository: context.read<JobsRepository>(),
+                            onDisputeRaised: () {
+                              setState(() {
+                                _isDisputed = true;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('The worker has been told.'),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ] else ...[
-                  const Text('Payment is locked until the job is in progress.'),
+                  ] else if (_isDisputed) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.lock, color: Colors.red.shade700),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Text(
+                              'The worker has been asked to put this right. Pay them once you are happy with the work.',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    Text(switch (_job.status) {
+                      'COMPLETED' => 'You signed this job off.',
+                      'CANCELLED' =>
+                        'Maritcho ended this job before it was signed off.',
+                      _ => 'The worker confirms the price on site. Pay them once the work is done. Pull down to check for the price.',
+                    }),
+                  ],
                 ],
-              ],
+              ),
             ),
           );
         },
@@ -232,7 +245,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
   }
 
   Widget _buildStatusBanner() {
-    final statusText = _isDisputed ? 'DISPUTED' : widget.job.status;
+    final statusText = _isDisputed ? 'DISPUTED' : _job.status;
     final color = _isDisputed ? Colors.red.shade700 : AppTheme.primaryBlueGray;
 
     return Row(
@@ -263,7 +276,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
     }
 
     context.read<JobTrackingCubit>().completeJob(
-      jobId: widget.job.id,
+      jobId: _job.id,
       whatWasDone: whatDone,
       clientWords: _commentController.text.isNotEmpty
           ? _commentController.text
@@ -274,7 +287,7 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
   void _submitPostCompletionReview() {
     final repo = context.read<JobsRepository>();
     repo.submitReview(
-      jobId: widget.job.id,
+      jobId: _job.id,
       rating: _reviewDraft.rating,
       tags: _reviewDraft.tags,
       comment: _commentController.text.isNotEmpty

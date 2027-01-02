@@ -27,9 +27,7 @@ describe("validatePostJob", () => {
 
   it("asks for a skill, a description and a place, in that order", () => {
     expect(validatePostJob(null, "Leaking tap", location)).toMatch(/who you need/);
-    expect(validatePostJob(findSkill("gardener")!, "Cut the lawn", location)).toMatch(
-      /who you need/,
-    );
+    expect(validatePostJob(findSkill("gardener")!, "Cut the lawn", location)).toBeNull();
     expect(validatePostJob(findSkill("plumber")!, "leak", location)).toMatch(/few words/);
     expect(
       validatePostJob(findSkill("plumber")!, "Leaking tap", { ...location, address: " " }),

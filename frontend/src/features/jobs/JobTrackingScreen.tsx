@@ -25,7 +25,8 @@ import {
   summariseJob,
 } from "@/features/jobs/job-helpers";
 import { ReviewPanel, type ReviewDraft } from "@/features/jobs/ReviewPanel";
-import { JobReviewCard } from "@/features/reviews/JobReviewCard";
+import { ReportButton } from "@/features/reports/ReportButton";
+import { WorkReviewCard } from "@/features/reviews/WorkReviewCard";
 
 type Props = { jobId: string };
 
@@ -69,11 +70,16 @@ function statusCopy(job: Job): { title: string; detail: string } {
       };
     case "DISPUTED":
       return {
-        title: "Payment is on hold",
-        detail: "The worker has been asked to respond. Usually they come back and fix it.",
+        title: "Waiting for the worker to answer",
+        detail: "They've been told what's wrong. Usually they come back and fix it.",
       };
     case "COMPLETED":
-      return { title: "Job signed off", detail: `Paid · ${formatShortDate(job.updated_at)}` };
+      return { title: "Job signed off", detail: `${formatShortDate(job.updated_at)}` };
+    case "CANCELLED":
+      return {
+        title: "Maritcho ended this job",
+        detail: "It was never signed off. Call us if that's a surprise.",
+      };
     default:
       return { title: "Waiting", detail: "" };
   }
@@ -117,6 +123,7 @@ export function JobTrackingScreen({ jobId }: Props) {
   const copy = statusCopy(data);
   const canSignOff = data.status === "IN_PROGRESS";
   const price = data.quote_amount;
+  const workerFirstName = data.worker_display_name?.trim().split(/\s+/)[0] || "the worker";
   const workerName = data.worker_display_name || `${tradeLabel(data.trade)}`;
 
   function handleConfirm(): void {
@@ -208,10 +215,7 @@ export function JobTrackingScreen({ jobId }: Props) {
       )}
 
       {data.status === "COMPLETED" && (
-        <JobReviewCard
-          jobId={data.id}
-          otherName={data.worker_display_name?.trim().split(/\s+/)[0] || "the worker"}
-        />
+        <WorkReviewCard work={{ jobId: data.id }} otherName={workerFirstName} />
       )}
 
       {canSignOff && <ReviewPanel value={review} onChange={setReview} />}
@@ -219,7 +223,7 @@ export function JobTrackingScreen({ jobId }: Props) {
       {data.status === "BOOKED" && (
         <div className="banner banner--quiet">
           <Icon name="clock" size={18} />
-          You can confirm and pay once they&apos;ve priced the job on site.
+          They confirm the price on site. Pay them once the work is done.
         </div>
       )}
 
@@ -229,7 +233,7 @@ export function JobTrackingScreen({ jobId }: Props) {
         <>
           <div className="row row--tight meta" style={{ justifyContent: "center" }}>
             <Icon name="shield" size={14} />
-            Pay by EcoCash or cash
+            Pay {workerFirstName} directly, {data.currency === "ECOCASH" ? "by EcoCash" : "in cash"}
           </div>
           {completeJob.error && (
             <p className="field-error" role="alert">
@@ -242,13 +246,15 @@ export function JobTrackingScreen({ jobId }: Props) {
             disabled={completeJob.isPending}
             onClick={handleConfirm}
           >
-            {completeJob.isPending ? "Confirming…" : `Confirm job done & pay ${formatMoney(price)}`}
+            {completeJob.isPending ? "Confirming…" : "Confirm job done"}
           </button>
           <button type="button" className="btn btn--ghost" onClick={() => setIsDisputeOpen(true)}>
             Something&apos;s not right
           </button>
         </>
       )}
+
+      <ReportButton work={{ jobId }} about="worker" otherName={workerFirstName} />
 
       {isDisputeOpen && <DisputeSheet jobId={jobId} onClose={() => setIsDisputeOpen(false)} />}
 

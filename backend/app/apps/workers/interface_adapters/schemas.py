@@ -86,6 +86,18 @@ class ReferenceOut(BaseModel):
     created_at: datetime
 
 
+class WorkPhotoCreate(BaseModel):
+    photo_url: str = Field(min_length=1, max_length=255)
+
+
+class WorkPhotoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    photo_url: str
+    created_at: datetime
+
+
 class VouchCreate(BaseModel):
     worker_id: uuid.UUID
 
@@ -185,4 +197,5 @@ class WorkerProfileOut(WorkerSummaryOut):
     service_areas: list[str] = Field(default_factory=list)
     reference_count: int = 0
     recent_work: list[WorkerWorkRecordOut] = Field(default_factory=list)
+    work_photo_urls: list[str] = Field(default_factory=list)
 

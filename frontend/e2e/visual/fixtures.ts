@@ -12,6 +12,7 @@ import type {
   Standing,
   Suburb,
   User,
+  WorkerProfile,
 } from "../../src/core/api/schemas";
 
 /*
@@ -240,6 +241,25 @@ const SERVICE_AREAS: ServiceArea[] = [
   { id: "area-1", worker_id: WORKER.id, suburb: "Hillside", travel_means: null },
 ];
 
+const EXPERT_PROFILE: WorkerProfile = {
+  worker_id: EXPERT_ID,
+  display_name: null,
+  suburb: "Hillside",
+  trades: ["PLUMBING"],
+  proof_urls: [],
+  grade: "EXPERT",
+  on_time_rate: 97,
+  dispute_rate: 1,
+  fill_rate: 95,
+  jobs_completed: 41,
+  is_available: true,
+  travel_km: 20,
+  service_areas: ["Hillside"],
+  reference_count: 2,
+  recent_work: [],
+  work_photo_urls: ["/media/work-1", "/media/work-2", "/media/work-3"],
+};
+
 const STANDING: Standing = {
   worker_id: WORKER.id,
   grade: "JOURNEYMAN",
@@ -307,6 +327,8 @@ function responsesFor(who: Who): Record<string, Reply> {
     "GET workers/me/service-areas": ok(SERVICE_AREAS),
     "GET workers/me/standing": ok(STANDING),
     "GET workers/me/references": ok([]),
+    "GET workers/me/work-photos": ok([]),
+    [`GET workers/${EXPERT_ID}`]: ok(EXPERT_PROFILE),
     // Two-way reviews (ADR-011): what workers said about this job's client.
     "GET jobs/job-open-2/client-reviews": ok(CLIENT_REVIEWS),
     [`GET workers/${EXPERT_ID}/reviews`]: ok(CLIENT_REVIEWS),
@@ -320,6 +342,23 @@ function responsesFor(who: Who): Record<string, Reply> {
     // The world as designed: uploads exist (POST-only route → 405 on GET).
     "GET media": { status: 405, json: { detail: "Method Not Allowed" } },
     "GET messages/unread": ok([] as ConversationUnread[]),
+    // Commission and Premium (ADR-017), switched on.
+    "GET billing/me": ok({
+      is_live: true,
+      commission_percent: "10.00",
+      owing_limit: "20.00",
+      owed: who === "WORKER" ? "4.00" : "0.00",
+      is_blocked: false,
+      premium_price: "10.00",
+      premium_until: null,
+      pay_to_phone: "+263770000009",
+      pay_to_name: "Maritcho",
+    }),
+    // Crews (ADR-015): nobody has started one yet.
+    "GET crews/me": { status: 404, json: { detail: "No crew registered" } },
+    "GET crews/memberships": ok([]),
+    "GET crew-orders/mine": ok([]),
+    "GET crew-orders/assigned": ok([]),
   };
 }
 

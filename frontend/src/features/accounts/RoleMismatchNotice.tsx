@@ -18,9 +18,8 @@ const SIDE: Record<SignInRole, { noun: string; doing: string }> = {
 };
 
 /**
- * One number holds one role until the backend lets an account do both
- * (issue #9). Silently opening the other side looked like a broken app,
- * so this says what happened and offers the two ways forward.
+ * Silently opening the side a number is registered for looked like a broken
+ * app, so this says what happened and offers the two ways forward.
  */
 export function RoleMismatchNotice({
   chosen,
@@ -46,8 +45,8 @@ export function RoleMismatchNotice({
       </h1>
       <p className="lead" style={{ marginTop: 10 }}>
         You chose to {SIDE[chosen].doing}, but this phone number signed up to{" "}
-        {SIDE[registeredAs].doing}. Soon one number will be able to do both. For now, carry on as{" "}
-        {SIDE[registeredAs].noun}, or use another number to {SIDE[chosen].doing}.
+        {SIDE[registeredAs].doing}. Continue as {SIDE[registeredAs].noun} and switch sides any time
+        from My profile, or use another number to {SIDE[chosen].doing}.
       </p>
       <div className="spacer" style={{ minHeight: 32 }} />
       <button type="button" className="btn btn--primary btn--cta" onClick={onContinue}>

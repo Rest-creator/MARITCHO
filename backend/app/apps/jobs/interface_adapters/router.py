@@ -115,6 +115,7 @@ async def create_job_request(
         budget_amount=payload.budget_amount,
         needed_by=payload.needed_by,
         pricing_mode=payload.pricing_mode,
+        required_check=payload.required_check,
     )
 
 
@@ -307,6 +308,7 @@ async def update_job_request(
             budget_amount=payload.budget_amount,
             needed_by=payload.needed_by,
             pricing_mode=payload.pricing_mode,
+            required_check=payload.required_check,
         )
         logger.info(
             f"Job request updated job_id={job_id} buyer_id={current_user.id} "
@@ -369,7 +371,8 @@ async def book_job(
     current_user: Person = Depends(RequireRole([RoleEnum.BUYER])),
     use_case: BookJobUseCase = Depends(get_book_job_use_case),
 ) -> Job:
-    """Book a worker for a matched job: holds the deposit and reveals the address.
+    """Book a worker for a matched job and reveal the address. Takes no money:
+    client and worker pay each other directly (ADR-016).
 
     The chosen worker must be a registered WORKER with a skill in this job's
     trade and not already tied to another active job.
@@ -377,9 +380,7 @@ async def book_job(
     return await use_case.execute(
         job_id=job_id,
         buyer_id=current_user.id,
-        buyer_phone=current_user.phone,
         worker_id=payload.worker_id,
-        deposit_amount=payload.deposit_amount,
         currency=payload.currency,
     )
 
@@ -393,7 +394,7 @@ async def submit_quote(
 ) -> Job:
     """The assigned worker submits their on-site price assessment.
 
-    Commits the remaining balance (quote minus the deposit already held) and
+    Records the agreed price and
     moves the job into IN_PROGRESS.
     """
     return await use_case.execute(
@@ -429,7 +430,7 @@ async def raise_dispute(
     current_user: Person = Depends(RequireRole([RoleEnum.BUYER])),
     use_case: RaiseDisputeUseCase = Depends(get_raise_dispute_use_case),
 ) -> Dispute:
-    """Buyer raises a concern: money freezes (no further ledger release) and
+    """Buyer raises a concern: the worker is asked to answer and
     the job moves to DISPUTED. The worker must answer before any consequence."""
     return await use_case.execute(job_id=job_id, buyer_id=current_user.id, reason=payload.reason)
 

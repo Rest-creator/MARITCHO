@@ -46,6 +46,7 @@ APP_TABLES = [
     "ledger_entries",
     "disputes",
     "crew_order_ledger_entries",
+    "crew_bookings",
     "crew_orders",
     "crew_members",
     "crews",
@@ -54,8 +55,13 @@ APP_TABLES = [
     "service_areas",
     "skills",
     "persons",
+    "person_reports",
     "reviews",
     "media_files",
+    "account_actions",
+    "billing_settings",
+    "commission_entries",
+    "premium_periods",
 ]
 
 

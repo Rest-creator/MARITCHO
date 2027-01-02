@@ -4,12 +4,13 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from app.apps.reviews.domain.entities import (
-    JobReviewContext,
     PublicReview,
     ReportedReview,
     Review,
+    ReviewContext,
 )
 from app.shared_kernel.enums import ReviewDirectionEnum, ReviewTagEnum
+from app.shared_kernel.work import WorkRef
 
 
 class ReviewRepository(ABC):
@@ -17,8 +18,8 @@ class ReviewRepository(ABC):
     async def get(self, review_id: uuid.UUID) -> Review | None: ...
 
     @abstractmethod
-    async def for_job(self, job_id: uuid.UUID) -> Sequence[Review]:
-        """Both directions' reviews for one job (0, 1 or 2)."""
+    async def for_work(self, work: WorkRef) -> Sequence[Review]:
+        """Both directions' reviews for one job or crew job (0, 1 or 2)."""
 
     @abstractmethod
     async def add(self, review: Review) -> None:
@@ -73,6 +74,6 @@ class ReviewRepository(ABC):
         """Reviews reported and not yet moderated, oldest report first."""
 
 
-class JobReviewContextPort(ABC):
+class ReviewContextPort(ABC):
     @abstractmethod
-    async def get(self, job_id: uuid.UUID) -> JobReviewContext | None: ...
+    async def get(self, work: WorkRef) -> ReviewContext | None: ...

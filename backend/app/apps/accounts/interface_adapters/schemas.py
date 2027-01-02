@@ -3,6 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.apps.accounts.domain.entities import SELF_SERVICE_ROLES
 from app.shared_kernel.enums import RoleEnum
 from app.shared_kernel.text import strip_tags
 
@@ -52,6 +53,14 @@ class SignUpIn(BaseModel):
     password: str = Field(min_length=8, max_length=72)
     name: str = Field(min_length=2, max_length=100)
     role: RoleEnum = RoleEnum.BUYER
+
+    @field_validator("role")
+    @classmethod
+    def only_self_service_roles(cls, value: RoleEnum) -> RoleEnum:
+        # Staff accounts are made on the server (app/cli/create_admin.py), never here.
+        if value not in SELF_SERVICE_ROLES:
+            raise ValueError("Choose BUYER or WORKER")
+        return value
 
     @field_validator("name")
     @classmethod

@@ -24,6 +24,10 @@ class PaymentGatewayConfig:
     is_sandbox: bool = True
     updated_at: datetime | None = None
 
+    @property
+    def can_collect(self) -> bool:
+        return bool(self.merchant_code and self.api_key and self.base_url)
+
 
 @dataclass
 class EcoCashCallbackLog:

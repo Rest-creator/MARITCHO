@@ -21,6 +21,7 @@ import { candidateTitle } from "@/features/jobs/job-helpers";
 import { useWorkerReviews } from "@/features/reviews/hooks";
 import { ReviewList } from "@/features/reviews/ReviewList";
 import { useWorkerProfile } from "@/features/workers/hooks";
+import { WorkPhotoGallery } from "@/features/workers/WorkPhotoGallery";
 
 type Props = {
   workerId: string;
@@ -68,6 +69,8 @@ export function WorkerPublicProfileScreen({ workerId, initialSuburb }: Props) {
     primaryTrade,
   );
   const hasHistory = worker.jobs_completed > 0;
+  // A profile saved on this phone before photos existed has no such field.
+  const workPhotos = (worker as Partial<typeof worker>).work_photo_urls ?? [];
 
   return (
     <Screen glow="worker" isPadded={false}>
@@ -175,6 +178,13 @@ export function WorkerPublicProfileScreen({ workerId, initialSuburb }: Props) {
             {worker.travel_means ? ` · travels by ${worker.travel_means.toLowerCase()}` : ""}.
           </p>
         </section>
+
+        {workPhotos.length > 0 && (
+          <section className="stack" style={{ gap: 8 }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700 }}>Evidence of works completed</h2>
+            <WorkPhotoGallery urls={workPhotos} label={`${title}'s completed work`} />
+          </section>
+        )}
 
         {worker.proof_urls.length > 0 && (
           <section className="stack" style={{ gap: 8 }}>

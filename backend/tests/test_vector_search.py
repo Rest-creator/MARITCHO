@@ -239,7 +239,7 @@ async def test_completed_job_review_updates_worker_standing(
     await client.post(
         f"/jobs/{job_id}/book",
         headers=auth_headers(buyer),
-        json={"worker_id": str(skilled_worker.id), "deposit_amount": str(Decimal("10.00"))},
+        json={"worker_id": str(skilled_worker.id)},
     )
     await client.post(
         f"/jobs/{job_id}/quote",

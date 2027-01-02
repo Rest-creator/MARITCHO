@@ -42,19 +42,17 @@ export function SkillPicker({ registered, picked, max, onToggle }: Props) {
     query.trim() === ""
       ? TRADES.map((trade) => ({ id: trade, label: tradeLabel(trade), trade }))
       : matches;
-  const available = suggestions.filter(
-    (skill) => skill.trade === null || !mine.includes(skill.trade),
-  );
+  const available = suggestions.filter((skill) => !mine.includes(skill.trade));
 
   function add(skill: SkillOption): void {
-    if (skill.trade === null || isFull) return;
+    if (isFull) return;
     onToggle(skill.trade);
     setQuery("");
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const best = available.find((skill) => skill.trade !== null);
+    const best = available[0];
     if (best) add(best);
   }
 
@@ -117,25 +115,18 @@ export function SkillPicker({ registered, picked, max, onToggle }: Props) {
 
           {available.length > 0 && (
             <div className="chip-list" role="group" aria-label="Skills you can add">
-              {available.map((skill) =>
-                skill.trade === null ? (
-                  <button key={skill.id} type="button" className="chip" disabled>
-                    {skill.label}
-                    <span className="chip__soon">SOON</span>
-                  </button>
-                ) : (
-                  <button
-                    key={skill.id}
-                    type="button"
-                    className="chip"
-                    disabled={isFull}
-                    onClick={() => add(skill)}
-                  >
-                    <Icon name="plus" size={14} strokeWidth={2.4} />
-                    {skill.label}
-                  </button>
-                ),
-              )}
+              {available.map((skill) => (
+                <button
+                  key={skill.id}
+                  type="button"
+                  className="chip"
+                  disabled={isFull}
+                  onClick={() => add(skill)}
+                >
+                  <Icon name="plus" size={14} strokeWidth={2.4} />
+                  {skill.label}
+                </button>
+              ))}
             </div>
           )}
 

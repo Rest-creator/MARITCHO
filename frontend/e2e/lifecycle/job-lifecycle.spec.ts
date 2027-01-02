@@ -110,7 +110,7 @@ test("a job goes from posted to paid", async ({ browser }) => {
     await expect(candidate).toContainText(`$${PRICE}`);
     await expect(candidate).toContainText("Accepted your price");
     await candidate.getByRole("button", { name: "Approve" }).click();
-    await buyer.getByRole("button", { name: /^Approve · hold \$\d+ deposit$/ }).click();
+    await buyer.getByRole("button", { name: "Approve and hire" }).click();
     await expect(buyer).toHaveURL(`${jobUrl}/track`);
     await expect(buyer.getByText("Your worker is on the way")).toBeVisible();
   });
@@ -175,7 +175,7 @@ test("a job goes from posted to paid", async ({ browser }) => {
     await expect(buyer.getByRole("heading", { name: "How did they do?" })).toBeVisible();
     await buyer.getByRole("radio", { name: "4 stars" }).click();
     await buyer.getByRole("button", { name: "On time" }).click();
-    await buyer.getByRole("button", { name: `Confirm job done & pay $${PRICE}` }).click();
+    await buyer.getByRole("button", { name: "Confirm job done" }).click();
     // Both the celebration overlay and the now-permanent status header say
     // "Job signed off" - scope to the celebration, the thing this click
     // actually triggers.

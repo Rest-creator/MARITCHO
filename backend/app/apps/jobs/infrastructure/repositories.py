@@ -3,17 +3,21 @@ from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
+from app.apps.accounts.infrastructure.models import PersonModel
 from app.apps.jobs.domain.entities import (
     JOB_BUSY_STATUSES,
+    JOB_UNDER_WAY_STATUSES,
     Dispute,
     DisputeStatusEnum,
     Job,
     JobOffer,
     JobStatusEnum,
     LedgerEntry,
+    OpenDispute,
     RecordEntry,
 )
 from app.apps.jobs.domain.repositories import (
@@ -37,8 +41,14 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 from app.shared_kernel.ports import WorkerAvailabilityPort
+
+# A frozen account's open jobs stay on record but aren't offered to workers (ADR-014).
+_BUYER_NOT_FROZEN = JobModel.buyer_id.not_in(
+    select(PersonModel.id).where(PersonModel.frozen_at.is_not(None))
+)
 
 
 def _job_to_entity(model: JobModel) -> Job:
@@ -62,6 +72,8 @@ def _job_to_entity(model: JobModel) -> Job:
         quote_amount=model.quote_amount,
         needed_by=model.needed_by,
         pricing_mode=model.pricing_mode or PricingModeEnum.NEGOTIABLE,
+        required_check=model.required_check,
+        commission_percent=model.commission_percent,
         created_at=model.created_at,
         updated_at=model.updated_at,
     )
@@ -141,6 +153,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         budget_amount: Decimal | None,
         needed_by: NeededByEnum = NeededByEnum.FLEXIBLE,
         pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE,
+        required_check: WorkerCheckEnum | None = None,
     ) -> Job:
         embedding = embed_text(problem_description, trade=trade, suburb=suburb)
         model = JobModel(
@@ -158,6 +171,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
             budget_amount=budget_amount,
             needed_by=needed_by,
             pricing_mode=pricing_mode,
+            required_check=required_check,
         )
         self._db.add(model)
         await self._db.flush()
@@ -166,6 +180,48 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
 
     async def get(self, job_id: uuid.UUID) -> Job | None:
         model = await self._db.get(JobModel, job_id)
+        return _job_to_entity(model) if model else None
+
+    async def close_by_staff(
+        self, job_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        worker_id: uuid.UUID | None = await self._db.scalar(
+            update(JobModel)
+            .where(JobModel.id == job_id, JobModel.status.in_(JOB_UNDER_WAY_STATUSES))
+            .values(
+                status=JobStatusEnum.CANCELLED,
+                closed_by_id=staff_id,
+                closed_at=closed_at,
+                staff_note=note,
+            )
+            .returning(JobModel.worker_id)
+        )
+        if worker_id is not None:
+            await self._db.execute(
+                update(DisputeModel)
+                .where(DisputeModel.job_id == job_id, DisputeModel.status == DisputeStatusEnum.OPEN)
+                .values(
+                    status=DisputeStatusEnum.RESOLVED_RETURN_VISIT,
+                    closed_by_id=staff_id,
+                    closed_at=closed_at,
+                    staff_note=note,
+                )
+            )
+        return worker_id
+
+    async def is_client_frozen(self, job: Job) -> bool:
+        frozen_at = await self._db.scalar(
+            select(PersonModel.frozen_at).where(PersonModel.id == job.buyer_id)
+        )
+        return frozen_at is not None
+
+    async def get_for_update(self, job_id: uuid.UUID) -> Job | None:
+        model = await self._db.scalar(
+            select(JobModel)
+            .where(JobModel.id == job_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
         return _job_to_entity(model) if model else None
 
     async def save(self, job: Job) -> None:
@@ -190,6 +246,8 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         model.budget_amount = job.budget_amount
         model.needed_by = job.needed_by
         model.pricing_mode = job.pricing_mode
+        model.required_check = job.required_check
+        model.commission_percent = job.commission_percent
         if description_or_trade_changed:
             model.problem_embedding = embed_text(
                 job.problem_description, trade=job.trade, suburb=job.suburb
@@ -232,6 +290,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
             .where(
                 JobModel.trade == trade,
                 JobModel.status.in_((JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED)),
+                _BUYER_NOT_FROZEN,
             )
             .order_by(JobModel.created_at.desc())
         )
@@ -249,6 +308,7 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         stmt = select(JobModel, distance_expr.label("cosine_distance")).where(
             JobModel.status.in_((JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED)),
             JobModel.problem_embedding.is_not(None),
+            _BUYER_NOT_FROZEN,
         )
         if trades:
             stmt = stmt.where(JobModel.trade.in_(list(trades)))
@@ -315,14 +375,6 @@ class SqlAlchemyLedgerEntryRepository(LedgerEntryRepository):
         await self._db.flush()
         return _ledger_entry_to_entity(model)
 
-    async def sum_by_type(self, job_id: uuid.UUID, entry_type: LedgerEntryTypeEnum) -> Decimal:
-        result = await self._db.execute(
-            select(func.coalesce(func.sum(LedgerEntryModel.amount), 0)).where(
-                LedgerEntryModel.job_id == job_id, LedgerEntryModel.entry_type == entry_type
-            )
-        )
-        return result.scalar_one()
-
     async def list_by_job(
         self, job_id: uuid.UUID, *, limit: int, offset: int
     ) -> Sequence[LedgerEntry]:
@@ -380,6 +432,61 @@ class SqlAlchemyDisputeRepository(DisputeRepository):
             .offset(offset)
         )
         return [_dispute_to_entity(model) for model in result.scalars().all()]
+
+    async def list_open(self, *, limit: int, offset: int) -> Sequence[OpenDispute]:
+        client, worker = aliased(PersonModel), aliased(PersonModel)
+        rows = await self._db.execute(
+            select(DisputeModel, JobModel, client, worker)
+            .join(JobModel, JobModel.id == DisputeModel.job_id)
+            .join(client, client.id == JobModel.buyer_id)
+            .join(worker, worker.id == JobModel.worker_id)
+            .where(DisputeModel.status == DisputeStatusEnum.OPEN)
+            .order_by(DisputeModel.created_at, DisputeModel.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return [
+            OpenDispute(
+                id=dispute.id,
+                job_id=job.id,
+                trade=job.trade,
+                suburb=job.suburb,
+                reason=dispute.reason,
+                created_at=dispute.created_at,
+                quote_amount=job.quote_amount,
+                currency=job.currency,
+                client_id=client_row.id,
+                client_name=client_row.display_name,
+                client_phone=client_row.phone,
+                worker_id=worker_row.id,
+                worker_name=worker_row.display_name,
+                worker_phone=worker_row.phone,
+            )
+            for dispute, job, client_row, worker_row in rows.all()
+        ]
+
+    async def close_by_staff(
+        self, dispute_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        # The job first, as the worker's answer does; the other way round they deadlock.
+        await self._db.scalar(
+            select(JobModel.id)
+            .join(DisputeModel, DisputeModel.job_id == JobModel.id)
+            .where(DisputeModel.id == dispute_id)
+            .with_for_update(of=JobModel, key_share=True)
+        )
+        job_id: uuid.UUID | None = await self._db.scalar(
+            update(DisputeModel)
+            .where(DisputeModel.id == dispute_id, DisputeModel.status == DisputeStatusEnum.OPEN)
+            .values(
+                status=DisputeStatusEnum.RESOLVED_RETURN_VISIT,
+                closed_by_id=staff_id,
+                closed_at=closed_at,
+                staff_note=note,
+            )
+            .returning(DisputeModel.job_id)
+        )
+        return job_id
 
 
 class SqlAlchemyRecordEntryRepository(RecordEntryRepository):

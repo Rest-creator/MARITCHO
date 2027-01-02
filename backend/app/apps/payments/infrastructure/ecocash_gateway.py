@@ -37,12 +37,7 @@ class EcoCashGateway(PaymentCollectionPort):
         (both auto-translated to 503/502 by the global exception handlers —
         no try/except needed at the call site)."""
         config = await self._configs.get(ECOCASH_PROVIDER)
-        if (
-            config is None
-            or not config.merchant_code
-            or not config.api_key
-            or not config.base_url
-        ):
+        if config is None or not config.can_collect:
             raise PaymentGatewayNotConfiguredError(
                 "EcoCash is not configured — set merchant_code, api_key, and base_url "
                 "via PUT /admin/payment-gateways/ecocash first"

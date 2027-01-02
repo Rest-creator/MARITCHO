@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.reviews.domain.services import (
     GetClientReviewsForJobUseCase,
-    GetJobReviewsUseCase,
+    GetWorkReviewsUseCase,
     ListReportedReviewsUseCase,
     ListReviewsAboutUseCase,
     ModerateReviewUseCase,
@@ -12,7 +12,7 @@ from app.apps.reviews.domain.services import (
     SubmitReviewUseCase,
 )
 from app.apps.reviews.infrastructure.repositories import (
-    SqlAlchemyJobReviewContextAdapter,
+    SqlAlchemyReviewContextAdapter,
     SqlAlchemyReviewRepository,
 )
 from app.core.database import get_db_session
@@ -25,25 +25,25 @@ def get_review_repository(
     return SqlAlchemyReviewRepository(db)
 
 
-def get_job_review_context(
+def get_review_context(
     db: AsyncSession = Depends(get_db_session),
-) -> SqlAlchemyJobReviewContextAdapter:
-    return SqlAlchemyJobReviewContextAdapter(db)
+) -> SqlAlchemyReviewContextAdapter:
+    return SqlAlchemyReviewContextAdapter(db)
 
 
 def get_submit_review_use_case(
     reviews: SqlAlchemyReviewRepository = Depends(get_review_repository),
-    jobs: SqlAlchemyJobReviewContextAdapter = Depends(get_job_review_context),
+    contexts: SqlAlchemyReviewContextAdapter = Depends(get_review_context),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> SubmitReviewUseCase:
-    return SubmitReviewUseCase(reviews, jobs, uow)
+    return SubmitReviewUseCase(reviews, contexts, uow)
 
 
-def get_job_reviews_use_case(
+def get_work_reviews_use_case(
     reviews: SqlAlchemyReviewRepository = Depends(get_review_repository),
-    jobs: SqlAlchemyJobReviewContextAdapter = Depends(get_job_review_context),
-) -> GetJobReviewsUseCase:
-    return GetJobReviewsUseCase(reviews, jobs)
+    contexts: SqlAlchemyReviewContextAdapter = Depends(get_review_context),
+) -> GetWorkReviewsUseCase:
+    return GetWorkReviewsUseCase(reviews, contexts)
 
 
 def get_list_reviews_about_use_case(
@@ -53,10 +53,10 @@ def get_list_reviews_about_use_case(
 
 
 def get_client_reviews_for_job_use_case(
-    jobs: SqlAlchemyJobReviewContextAdapter = Depends(get_job_review_context),
+    contexts: SqlAlchemyReviewContextAdapter = Depends(get_review_context),
     list_reviews: ListReviewsAboutUseCase = Depends(get_list_reviews_about_use_case),
 ) -> GetClientReviewsForJobUseCase:
-    return GetClientReviewsForJobUseCase(jobs, list_reviews)
+    return GetClientReviewsForJobUseCase(contexts, list_reviews)
 
 
 def get_reply_to_review_use_case(

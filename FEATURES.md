@@ -22,6 +22,17 @@ platforms.
 | Worker public profile | `done` | `done` | Web: `WorkerPublicProfileScreen`. Mobile: `worker_public_profile_page.dart`. |
 | Two-way double-blind reviews (ADR-011, `TRUST-002`) | `done` | `partial` | Mobile has `worker_review_client_page.dart` and a `review_panel.dart` widget under `jobs/`, not a dedicated `reviews` feature folder like web — functional parity not reverified this session; flagged rather than assumed. |
 | Reviewed identity badges / vetting (ADR-010, `TRUST-001`) | `done` | `done` | Recent mobile commit ("TRUST-001/TRUST-002 review updates") suggests this landed; not independently reverified this session. |
+| Evidence of works completed (`WEB-026`) | `done` | `missing` | Web: `WorkPhotosCard` (add/remove, max 10, under 1 MB) and `WorkPhotoGallery` on worker profiles. Mobile has no reference/vetting upload screen to add it to yet, and its worker profile does not show the photos. |
+| Trades (all listed skills hireable, `WEB-026`) | `done` | `done` | New trades added to mobile's post-a-job and skills lists; its invalid `LANDSCAPING` value (rejected by the API) replaced by `GARDENING`. Mobile change not compiled locally (no Flutter SDK). |
+| Admin side (ADR-014, `WEB-027`, `WEB-028`) | `done` | `n/a` | Staff tool for the web only. Mobile users are affected by a freeze: the API answers 401, and login shows the reason. |
+| Hire a crew, lead or join a crew (ADR-015, `CREW-003`) | `done` | `missing` | Web: `features/crews` (client and worker sides). Mobile has no crew screens; the API is ready. |
+| Pay each other directly, no deposit (ADR-016, `PAY-002`) | `done` | `partial` | Web asks at hiring how they will pay, Cash (USD) or EcoCash. Mobile no longer asks for a deposit but always records cash. Mobile change not compiled locally (no Flutter SDK). |
+| Report a person (ADR-016, `TRUST-003`) | `done` | `missing` | Web: `features/reports`, and "Reported people" for staff. Mobile has no report screen (`APP-005`); the API is ready. |
+| Client follows and signs off a job | `done` | `done` | Mobile: `job_tracking_page.dart`, opened from home for every job with a worker; it loads the job again on opening and on pull-down. |
+| Job ended by staff (ADR-014, `WEB-029`) | `done` | `partial` | Web says Maritcho ended the job, to client and worker. On mobile the client is told too, but the worker's job leaves the active list with no explanation. Ending a job is staff-only, on the web. |
+| Reviews for crew jobs (`CREW-004`) | `done` | `missing` | Mobile has no crew screens. |
+| Worker commission and what is owed (ADR-017, `PAY-003`) | `done` | `missing` | Web: `features/billing`. Mobile shows no rate, no amount owed and no way to pay (`APP-006`); an offer that is refused shows the server's message. Finish this before charging starts. |
+| Employer Premium (ADR-017, `PAY-003`) | `done` | `missing` | Web: crews, jobs first, checked workers only, spending report. Mobile jobs from Premium employers are still listed first by the API, without the label. |
 | Shareable job links (`WEB-024`) | `done` | `n/a` | Public web teaser page (`/j/{id}`) with OG/Twitter cards — a web-only share surface by design; mobile shares via the system share sheet to the same public URL. |
 | Onboarding flow | `done` | `missing` | Web has a dedicated `onboarding/` feature folder; mobile has none — not reverified whether mobile needs its own or reuses sign-up directly. |
 | Messaging / chat (ADR-008, WebSocket + Redis pub/sub) | `done` | `done` | Both have a `messaging/` feature folder. |

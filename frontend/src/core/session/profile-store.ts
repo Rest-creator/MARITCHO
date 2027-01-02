@@ -23,7 +23,7 @@ const profileSchema = z.object({
   lastSuburb: z.string().max(100).default(""),
   /** Next-of-kin / emergency contact phone number (+263). */
   nextOfKinPhone: z.string().max(20).default(""),
-  /** Preferred settlement currency for jobs/deposits (ADR-002). */
+  /** How they usually pay workers, directly (ADR-002, ADR-016). */
   preferredCurrency: z.enum(["USD", "ECOCASH", "ZWG"]).default("USD"),
   /** Default landmark narrative for employer job postings (ADR-004). */
   defaultLandmark: z.string().max(300).default(""),

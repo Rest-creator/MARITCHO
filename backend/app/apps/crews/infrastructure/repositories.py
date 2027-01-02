@@ -1,19 +1,25 @@
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
+from app.apps.accounts.infrastructure.models import PersonModel
 from app.apps.crews.domain.entities import (
     CREW_BUSY_STATUSES,
     Crew,
     CrewMember,
+    CrewMembership,
     CrewOrder,
     CrewOrderLedgerEntry,
     CrewOrderStatusEnum,
+    DeclinedCrew,
+    StaffCrewOrder,
 )
 from app.apps.crews.domain.repositories import (
     CrewMemberRepository,
@@ -22,6 +28,7 @@ from app.apps.crews.domain.repositories import (
     CrewRepository,
 )
 from app.apps.crews.infrastructure.models import (
+    CrewBookingModel,
     CrewMemberModel,
     CrewModel,
     CrewOrderLedgerEntryModel,
@@ -36,7 +43,9 @@ def _crew_to_entity(model: CrewModel) -> Crew:
 
 
 def _crew_member_to_entity(model: CrewMemberModel) -> CrewMember:
-    return CrewMember(crew_id=model.crew_id, worker_id=model.worker_id)
+    return CrewMember(
+        crew_id=model.crew_id, worker_id=model.worker_id, accepted_at=model.accepted_at
+    )
 
 
 def _crew_order_to_entity(model: CrewOrderModel) -> CrewOrder:
@@ -58,6 +67,8 @@ def _crew_order_to_entity(model: CrewOrderModel) -> CrewOrder:
         materials_amount=model.materials_amount,
         quote_amount=model.quote_amount,
         completion_note=model.completion_note,
+        declined_at=model.declined_at,
+        commission_percent=model.commission_percent,
         created_at=model.created_at,
         updated_at=model.updated_at,
     )
@@ -98,8 +109,18 @@ class SqlAlchemyCrewRepository(CrewRepository):
         model = result.scalars().first()
         return _crew_to_entity(model) if model else None
 
-    async def list_all(self) -> Sequence[Crew]:
-        result = await self._db.execute(select(CrewModel))
+    async def get_for_update(self, crew_id: uuid.UUID) -> Crew | None:
+        model = await self._db.scalar(
+            select(CrewModel).where(CrewModel.id == crew_id).with_for_update()
+        )
+        return _crew_to_entity(model) if model else None
+
+    async def list_bookable(self, *, exclude_lead_id: uuid.UUID) -> Sequence[Crew]:
+        result = await self._db.execute(
+            select(CrewModel)
+            .join(PersonModel, PersonModel.id == CrewModel.lead_id)
+            .where(PersonModel.frozen_at.is_(None), CrewModel.lead_id != exclude_lead_id)
+        )
         return [_crew_to_entity(model) for model in result.scalars().all()]
 
 
@@ -107,8 +128,10 @@ class SqlAlchemyCrewMemberRepository(CrewMemberRepository):
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
 
-    async def add(self, *, crew_id: uuid.UUID, worker_id: uuid.UUID) -> CrewMember:
-        model = CrewMemberModel(crew_id=crew_id, worker_id=worker_id)
+    async def add(
+        self, *, crew_id: uuid.UUID, worker_id: uuid.UUID, accepted_at: datetime | None = None
+    ) -> CrewMember:
+        model = CrewMemberModel(crew_id=crew_id, worker_id=worker_id, accepted_at=accepted_at)
         self._db.add(model)
         try:
             await self._db.flush()
@@ -130,19 +153,49 @@ class SqlAlchemyCrewMemberRepository(CrewMemberRepository):
         await self._db.delete(model)
         await self._db.flush()
 
-    async def list_worker_ids_by_crew(self, crew_id: uuid.UUID) -> list[uuid.UUID]:
-        result = await self._db.execute(
-            select(CrewMemberModel.worker_id).where(CrewMemberModel.crew_id == crew_id)
+    async def accept(self, member: CrewMember, accepted_at: datetime) -> None:
+        model = await self._db.get(
+            CrewMemberModel, {"crew_id": member.crew_id, "worker_id": member.worker_id}
         )
-        return list(result.scalars().all())
+        if model is not None:
+            model.accepted_at = accepted_at
+            await self._db.flush()
 
-    async def list_worker_ids_by_crews(
+    async def list_by_crew(self, crew_id: uuid.UUID) -> list[CrewMember]:
+        result = await self._db.execute(
+            select(CrewMemberModel)
+            .where(CrewMemberModel.crew_id == crew_id)
+            .order_by(CrewMemberModel.accepted_at.nulls_last(), CrewMemberModel.worker_id)
+        )
+        return [_crew_member_to_entity(model) for model in result.scalars().all()]
+
+    async def list_memberships(self, worker_id: uuid.UUID) -> list[CrewMembership]:
+        result = await self._db.execute(
+            select(CrewMemberModel, CrewModel.name, PersonModel.display_name)
+            .join(CrewModel, CrewModel.id == CrewMemberModel.crew_id)
+            .join(PersonModel, PersonModel.id == CrewModel.lead_id)
+            .where(CrewMemberModel.worker_id == worker_id, CrewModel.lead_id != worker_id)
+            .order_by(CrewMemberModel.accepted_at.nulls_first(), CrewModel.name)
+        )
+        return [
+            CrewMembership(
+                crew_id=member.crew_id,
+                crew_name=crew_name,
+                lead_name=lead_name,
+                is_accepted=member.accepted_at is not None,
+            )
+            for member, crew_name, lead_name in result.all()
+        ]
+
+    async def list_accepted_ids_by_crews(
         self, crew_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, list[uuid.UUID]]:
         if not crew_ids:
             return {}
         result = await self._db.execute(
-            select(CrewMemberModel).where(CrewMemberModel.crew_id.in_(crew_ids))
+            select(CrewMemberModel).where(
+                CrewMemberModel.crew_id.in_(crew_ids), CrewMemberModel.accepted_at.is_not(None)
+            )
         )
         worker_ids_by_crew: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
         for model in result.scalars().all():
@@ -188,6 +241,67 @@ class SqlAlchemyCrewOrderRepository(CrewOrderRepository):
         model = await self._db.get(CrewOrderModel, order_id)
         return _crew_order_to_entity(model) if model else None
 
+    async def get_for_update(self, order_id: uuid.UUID) -> CrewOrder | None:
+        model = await self._db.scalar(
+            select(CrewOrderModel).where(CrewOrderModel.id == order_id).with_for_update()
+        )
+        return _crew_order_to_entity(model) if model else None
+
+    async def list_by_buyer(
+        self, buyer_id: uuid.UUID, *, limit: int, offset: int
+    ) -> Sequence[CrewOrder]:
+        return await self._list(CrewOrderModel.buyer_id == buyer_id, limit, offset)
+
+    async def list_by_crew(
+        self, crew_id: uuid.UUID, *, limit: int, offset: int
+    ) -> Sequence[CrewOrder]:
+        return await self._list(CrewOrderModel.crew_id == crew_id, limit, offset)
+
+    async def _list(
+        self, condition: ColumnElement[bool], limit: int, offset: int
+    ) -> Sequence[CrewOrder]:
+        result = await self._db.execute(
+            select(CrewOrderModel)
+            .where(condition)
+            .order_by(CrewOrderModel.created_at.desc(), CrewOrderModel.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return [_crew_order_to_entity(model) for model in result.scalars().all()]
+
+    async def list_for_staff(self, *, limit: int, offset: int) -> Sequence[StaffCrewOrder]:
+        buyer, lead = aliased(PersonModel), aliased(PersonModel)
+        result = await self._db.execute(
+            select(
+                CrewOrderModel,
+                CrewModel.name,
+                buyer.display_name,
+                buyer.phone,
+                lead.display_name,
+                lead.phone,
+            )
+            .join(buyer, buyer.id == CrewOrderModel.buyer_id)
+            .outerjoin(CrewModel, CrewModel.id == CrewOrderModel.crew_id)
+            .outerjoin(lead, lead.id == CrewModel.lead_id)
+            .order_by(CrewOrderModel.created_at.desc(), CrewOrderModel.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        rows = result.all()
+        declined = await self.list_declined([row[0].id for row in rows])
+        return [
+            StaffCrewOrder(
+                order=_crew_order_to_entity(model),
+                crew_name=crew_name,
+                buyer_name=buyer_name,
+                buyer_phone=buyer_phone,
+                lead_name=lead_name,
+                lead_phone=lead_phone,
+                declined_crews=declined.get(model.id, []),
+            )
+            for model, crew_name, buyer_name, buyer_phone, lead_name, lead_phone in rows
+        ]
+
     async def save(self, order: CrewOrder) -> None:
         model = await self._db.get(CrewOrderModel, order.id)
         if model is None:
@@ -199,7 +313,72 @@ class SqlAlchemyCrewOrderRepository(CrewOrderRepository):
         model.materials_amount = order.materials_amount
         model.quote_amount = order.quote_amount
         model.completion_note = order.completion_note
+        model.declined_at = order.declined_at
+        model.commission_percent = order.commission_percent
         await self._db.flush()
+
+    async def add_booking(self, order: CrewOrder, lead_id: uuid.UUID, booked_at: datetime) -> None:
+        self._db.add(
+            CrewBookingModel(
+                crew_order_id=order.id,
+                crew_id=order.crew_id,
+                lead_id=lead_id,
+                booked_at=booked_at,
+            )
+        )
+        await self._db.flush()
+
+    async def decline_booking(self, order_id: uuid.UUID, declined_at: datetime) -> None:
+        await self._db.execute(
+            update(CrewBookingModel)
+            .where(
+                CrewBookingModel.crew_order_id == order_id,
+                CrewBookingModel.declined_at.is_(None),
+            )
+            .values(declined_at=declined_at)
+        )
+
+    async def list_declined(
+        self, order_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, list[DeclinedCrew]]:
+        rows = await self._db.execute(
+            select(
+                CrewBookingModel.crew_order_id,
+                CrewBookingModel.lead_id,
+                CrewModel.name,
+                PersonModel.display_name,
+                PersonModel.phone,
+            )
+            .join(CrewModel, CrewModel.id == CrewBookingModel.crew_id)
+            .join(PersonModel, PersonModel.id == CrewBookingModel.lead_id)
+            .where(
+                CrewBookingModel.crew_order_id.in_(order_ids),
+                CrewBookingModel.declined_at.is_not(None),
+            )
+            .order_by(CrewBookingModel.declined_at.desc())
+        )
+        latest: dict[uuid.UUID, dict[uuid.UUID, DeclinedCrew]] = defaultdict(dict)
+        for order_id, lead_id, crew_name, lead_name, lead_phone in rows.all():
+            latest[order_id].setdefault(
+                lead_id, DeclinedCrew(lead_id, crew_name, lead_name, lead_phone)
+            )
+        return {order_id: list(crews.values()) for order_id, crews in latest.items()}
+
+    async def close_by_staff(
+        self, order_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> bool:
+        closed_id = await self._db.scalar(
+            update(CrewOrderModel)
+            .where(CrewOrderModel.id == order_id, CrewOrderModel.status.in_(CREW_BUSY_STATUSES))
+            .values(
+                status=CrewOrderStatusEnum.CANCELLED,
+                closed_by_id=staff_id,
+                closed_at=closed_at,
+                staff_note=note,
+            )
+            .returning(CrewOrderModel.id)
+        )
+        return closed_id is not None
 
     async def is_crew_busy(self, crew_id: uuid.UUID) -> bool:
         result = await self._db.execute(
@@ -243,17 +422,6 @@ class SqlAlchemyCrewOrderLedgerEntryRepository(CrewOrderLedgerEntryRepository):
         self._db.add(model)
         await self._db.flush()
         return _crew_order_ledger_entry_to_entity(model)
-
-    async def sum_by_type(
-        self, crew_order_id: uuid.UUID, entry_type: LedgerEntryTypeEnum
-    ) -> Decimal:
-        result = await self._db.execute(
-            select(func.coalesce(func.sum(CrewOrderLedgerEntryModel.amount), 0)).where(
-                CrewOrderLedgerEntryModel.crew_order_id == crew_order_id,
-                CrewOrderLedgerEntryModel.entry_type == entry_type,
-            )
-        )
-        return result.scalar_one()
 
     async def list_by_crew_order(
         self, crew_order_id: uuid.UUID, *, limit: int, offset: int

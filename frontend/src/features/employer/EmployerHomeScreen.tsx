@@ -8,6 +8,10 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import type { Trade } from "@/core/api/schemas";
 import { firstName, greeting } from "@/core/format/format";
 import { useLocalProfile } from "@/core/session/profile-store";
+import { ClientCrewOrders } from "@/features/crews/client/ClientCrewOrders";
+import { CrewCallout } from "@/features/crews/client/CrewCallout";
+import { crewOrderStage } from "@/features/crews/crew-helpers";
+import { useMyCrewOrders } from "@/features/crews/hooks";
 import { EmployerJobCard } from "@/features/employer/EmployerJobCard";
 import { EmployerTabBar } from "@/features/employer/EmployerTabBar";
 import { activeJobs, finishedJobs } from "@/features/jobs/job-helpers";
@@ -33,6 +37,7 @@ const POPULAR: readonly PopularTrade[] = [
 export function EmployerHomeScreen() {
   const profile = useLocalProfile();
   const jobs = useMyJobs();
+  const crews = (useMyCrewOrders().data ?? []).filter((order) => crewOrderStage(order) !== "done");
   const active = activeJobs(jobs.data ?? []);
   const recentDone = finishedJobs(jobs.data ?? []).slice(0, 2);
   const hasNewOffers = active.some((job) => job.offer_count > 0 && job.status !== "BOOKED");
@@ -69,6 +74,8 @@ export function EmployerHomeScreen() {
         </div>
       </Link>
 
+      <CrewCallout />
+
       <section aria-labelledby="popular-heading">
         <div className="row row--between row--baseline">
           <h2 id="popular-heading" className="section-title">
@@ -104,11 +111,12 @@ export function EmployerHomeScreen() {
           {jobs.isError && !jobs.data && (
             <ErrorState message={jobs.error.message} onRetry={() => void jobs.refetch()} />
           )}
-          {jobs.data && active.length === 0 && recentDone.length === 0 && (
+          {jobs.data && active.length + recentDone.length + crews.length === 0 && (
             <EmptyState title="No jobs yet" icon="briefcase">
               Post what needs to be done, and checked workers nearby will offer to help.
             </EmptyState>
           )}
+          <ClientCrewOrders orders={crews.slice(0, 2)} />
           {active.slice(0, 3).map((job) => (
             <EmployerJobCard key={job.id} job={job} />
           ))}

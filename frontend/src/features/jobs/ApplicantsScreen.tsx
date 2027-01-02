@@ -145,6 +145,14 @@ export function ApplicantsScreen({ jobId }: Props) {
         </p>
       )}
 
+      {isOpen && job.data?.required_check && (
+        <p className="meta meta--secondary" style={{ textAlign: "center" }}>
+          Only workers with{" "}
+          {job.data.required_check === "ID" ? "a checked ID" : "a checked police clearance"} can
+          answer. To let everyone answer, edit the job.
+        </p>
+      )}
+
       {matches.data && responded.length === 0 && (
         <EmptyState
           title="Waiting for workers to accept"

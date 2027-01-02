@@ -20,14 +20,14 @@ function badgeText(count: number): string {
   return count > 99 ? "99+" : String(count);
 }
 
-type Props = { items: readonly TabItem[]; ariaLabel: string };
+type Props = { items: readonly TabItem[]; ariaLabel: string; hasAppDownload?: boolean };
 
 export function isTabActive(pathname: string, item: TabItem): boolean {
   if (pathname === item.href) return true;
   return (item.matches ?? []).some((prefix) => pathname.startsWith(prefix));
 }
 
-export function TabBar({ items, ariaLabel }: Props) {
+export function TabBar({ items, ariaLabel, hasAppDownload = true }: Props) {
   const pathname = usePathname();
   return (
     <nav className="tabbar" aria-label={ariaLabel}>
@@ -57,20 +57,22 @@ export function TabBar({ items, ariaLabel }: Props) {
         );
       })}
 
-      <div className="tabbar__footer" style={{ marginTop: "auto", paddingTop: 16 }}>
-        <a
-          href="/downloads/maritcho.apk"
-          download="maritcho.apk"
-          className="tabbar__item tabbar__item--download"
-          title="Download Maritcho Mobile App"
-          aria-label="Download Maritcho Mobile App"
-        >
-          <span className="tabbar__icon">
-            <Icon name="smartphone" size={22} strokeWidth={1.8} />
-          </span>
-          <span>Get Mobile App</span>
-        </a>
-      </div>
+      {hasAppDownload && (
+        <div className="tabbar__footer" style={{ marginTop: "auto", paddingTop: 16 }}>
+          <a
+            href="/downloads/maritcho.apk"
+            download="maritcho.apk"
+            className="tabbar__item tabbar__item--download"
+            title="Download Maritcho Mobile App"
+            aria-label="Download Maritcho Mobile App"
+          >
+            <span className="tabbar__icon">
+              <Icon name="smartphone" size={22} strokeWidth={1.8} />
+            </span>
+            <span>Get Mobile App</span>
+          </a>
+        </div>
+      )}
     </nav>
   );
 }

@@ -63,7 +63,7 @@ async def test_offer_rejected_when_job_already_booked(client, buyer, worker_fact
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": "50.00"},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
 
@@ -95,7 +95,7 @@ async def test_offer_rejected_when_worker_already_busy(client, buyer, worker_fac
     await client.get(f"/jobs/{busy_job['id']}/matches", headers=auth_headers(buyer))
     await client.post(
         f"/jobs/{busy_job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": "50.00"},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
 
@@ -204,7 +204,7 @@ async def test_worker_open_jobs_excludes_jobs_no_longer_open(client, buyer, work
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(other_worker.id), "deposit_amount": "50.00"},
+        json={"worker_id": str(other_worker.id)},
         headers=auth_headers(buyer),
     )
 

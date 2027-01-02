@@ -14,11 +14,14 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 # imported so its SQLAlchemy model classes register their tables on
 # Base.metadata before autogenerate/upgrade runs.
 import app.apps.accounts.infrastructure.models  # noqa: F401
+import app.apps.admin.infrastructure.models  # noqa: F401
+import app.apps.billing.infrastructure.models  # noqa: F401
 import app.apps.crews.infrastructure.models  # noqa: F401
 import app.apps.jobs.infrastructure.models  # noqa: F401
-import app.apps.media.models  # noqa: F401
+import app.apps.media.infrastructure.models  # noqa: F401
 import app.apps.messaging.infrastructure.models  # noqa: F401
 import app.apps.payments.infrastructure.models  # noqa: F401
+import app.apps.reports.infrastructure.models  # noqa: F401
 import app.apps.reviews.infrastructure.models  # noqa: F401
 import app.apps.suburbs.infrastructure.models  # noqa: F401
 import app.apps.workers.infrastructure.models  # noqa: F401

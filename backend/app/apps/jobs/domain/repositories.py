@@ -4,13 +4,21 @@ from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 
-from app.apps.jobs.domain.entities import Dispute, Job, JobOffer, LedgerEntry, RecordEntry
+from app.apps.jobs.domain.entities import (
+    Dispute,
+    Job,
+    JobOffer,
+    LedgerEntry,
+    OpenDispute,
+    RecordEntry,
+)
 from app.shared_kernel.enums import (
     CurrencyEnum,
     LedgerEntryTypeEnum,
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 
 
@@ -31,11 +39,28 @@ class JobRepository(ABC):
         budget_amount: Decimal | None,
         needed_by: NeededByEnum = NeededByEnum.FLEXIBLE,
         pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE,
+        required_check: WorkerCheckEnum | None = None,
     ) -> Job:
         """Flushes (populating id/timestamps). Does not commit."""
 
     @abstractmethod
     async def get(self, job_id: uuid.UUID) -> Job | None: ...
+
+    @abstractmethod
+    async def close_by_staff(
+        self, job_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        """Cancels work under way and settles its open dispute. Returns the
+        worker's id, or None when nothing is under way. Does not commit."""
+
+    @abstractmethod
+    async def is_client_frozen(self, job: Job) -> bool:
+        """Whether staff froze the account of whoever posted it (ADR-014)."""
+
+    @abstractmethod
+    async def get_for_update(self, job_id: uuid.UUID) -> Job | None:
+        """Like get, but holds the job until the transaction ends. Use it before
+        any save, so two requests can't both act on the same old status."""
 
     @abstractmethod
     async def save(self, job: Job) -> None:
@@ -105,9 +130,6 @@ class LedgerEntryRepository(ABC):
         insert-only at the DB level (trigger blocks UPDATE/DELETE)."""
 
     @abstractmethod
-    async def sum_by_type(self, job_id: uuid.UUID, entry_type: LedgerEntryTypeEnum) -> Decimal: ...
-
-    @abstractmethod
     async def list_by_job(
         self, job_id: uuid.UUID, *, limit: int, offset: int
     ) -> Sequence[LedgerEntry]: ...
@@ -129,6 +151,17 @@ class DisputeRepository(ABC):
     async def list_by_job(
         self, job_id: uuid.UUID, *, limit: int, offset: int
     ) -> Sequence[Dispute]: ...
+
+    @abstractmethod
+    async def list_open(self, *, limit: int, offset: int) -> Sequence[OpenDispute]:
+        """The staff queue: every open dispute, oldest first."""
+
+    @abstractmethod
+    async def close_by_staff(
+        self, dispute_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        """Closes an open dispute and returns its job id, or None if it is not
+        open any more (the worker answered, or a colleague got there first)."""
 
 
 class RecordEntryRepository(ABC):

@@ -18,7 +18,7 @@ from enum import Enum
 
 from app.core.telemetry import logger
 from app.shared_kernel.embeddings import infer_best_trade
-from app.shared_kernel.enums import TradeEnum
+from app.shared_kernel.enums import TradeEnum, WorkerCheckEnum
 
 # Calibrated on the embedding model: clear trade descriptions score 0.50–0.71,
 # vague or misread ones 0–0.43 ("build a wardrobe" -> BUILDING at 0.43).
@@ -39,6 +39,14 @@ _TRADE_LABELS: dict[TradeEnum, str] = {
     TradeEnum.TILING: "tiling",
     TradeEnum.ROOFING: "roofing",
     TradeEnum.GENERAL_MAINTENANCE: "general maintenance",
+    TradeEnum.FARM_WORK: "farm work",
+    TradeEnum.TRENCHING: "trenching",
+    TradeEnum.HOUSE_HELP: "house help",
+    TradeEnum.LAUNDRY: "laundry",
+    TradeEnum.DOG_WALKING: "dog walking",
+    TradeEnum.MECHANIC: "motor mechanics",
+    TradeEnum.PANEL_BEATING: "panel beating",
+    TradeEnum.CAR_WASH: "car washing",
 }
 
 
@@ -61,6 +69,8 @@ class JobEligibility:
     matched_by: MatchBasis | None
     similarity_score: float | None
     reason: str
+    # Set when a missing ID or police check is what stops them (ADR-017).
+    missing_check: WorkerCheckEnum | None = None
 
 
 def trade_label(trade: TradeEnum) -> str:
@@ -96,6 +106,37 @@ def own_job_eligibility(
         matched_by=None,
         similarity_score=None,
         reason="You posted this job, so you can't take it up yourself.",
+    )
+
+
+_MISSING_CHECK = {
+    WorkerCheckEnum.ID: (
+        "This employer only wants workers whose ID Maritcho has checked. "
+        "Send your ID from your Account page to get jobs like this."
+    ),
+    WorkerCheckEnum.POLICE: (
+        "This employer only wants workers with a checked police clearance. "
+        "Send yours from your Account page to get jobs like this."
+    ),
+}
+
+
+def missing_check_eligibility(
+    *,
+    job_trade: TradeEnum,
+    required_check: WorkerCheckEnum | None,
+    passed_checks: Iterable[WorkerCheckEnum],
+) -> JobEligibility | None:
+    """A job can ask for checked workers (ADR-017). None when this worker is fine."""
+    if required_check is None or required_check in set(passed_checks):
+        return None
+    return JobEligibility(
+        is_eligible=False,
+        required_trade=job_trade,
+        matched_by=None,
+        similarity_score=None,
+        reason=_MISSING_CHECK[required_check],
+        missing_check=required_check,
     )
 
 

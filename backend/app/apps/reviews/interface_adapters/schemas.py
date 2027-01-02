@@ -30,7 +30,8 @@ class ReviewOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    job_id: uuid.UUID
+    job_id: uuid.UUID | None
+    crew_order_id: uuid.UUID | None
     direction: ReviewDirectionEnum
     rating: int
     tags: list[ReviewTagEnum]
@@ -43,10 +44,11 @@ class ReviewOut(BaseModel):
     replied_at: datetime | None
 
 
-class JobReviewsOut(BaseModel):
+class WorkReviewsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    job_id: uuid.UUID
+    job_id: uuid.UUID | None
+    crew_order_id: uuid.UUID | None
     my_direction: ReviewDirectionEnum
     window_closes_at: datetime | None
     can_review: bool
@@ -109,7 +111,8 @@ class ReportCreate(BaseModel):
 
 class ReportedReviewOut(BaseModel):
     review_id: uuid.UUID
-    job_id: uuid.UUID
+    job_id: uuid.UUID | None
+    crew_order_id: uuid.UUID | None
     direction: ReviewDirectionEnum
     rating: int
     comment: str | None

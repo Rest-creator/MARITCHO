@@ -125,6 +125,20 @@ class WorkerReference:
 
 
 @dataclass
+class WorkerWorkPhoto:
+    """Evidence of a completed job, shown to clients on the worker's profile."""
+
+    id: uuid.UUID
+    worker_id: uuid.UUID
+    media_id: uuid.UUID
+    created_at: datetime
+
+    @property
+    def photo_url(self) -> str:
+        return f"/media/{self.media_id}"
+
+
+@dataclass
 class WorkerVouch:
     id: uuid.UUID
     worker_id: uuid.UUID
@@ -193,4 +207,5 @@ class WorkerPublicProfile(WorkerDirectoryItem):
     service_areas: list[str] | None = None
     reference_count: int = 0
     recent_work: list[WorkerWorkRecord] | None = None
+    work_photo_urls: list[str] | None = None
 

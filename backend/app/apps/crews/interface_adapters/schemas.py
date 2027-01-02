@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.apps.crews.domain.entities import CrewOrderStatusEnum
 from app.shared_kernel.enums import CurrencyEnum, DistanceBandEnum, LedgerEntryTypeEnum, TradeEnum
@@ -22,14 +22,44 @@ class CrewCreate(BaseModel):
 
 
 class CrewMemberAdd(BaseModel):
+    """The worker, by phone number (how a lead knows them) or by id."""
+
+    worker_id: uuid.UUID | None = None
+    phone: str | None = Field(default=None, min_length=7, max_length=20)
+
+    @model_validator(mode="after")
+    def exactly_one(self) -> "CrewMemberAdd":
+        if (self.worker_id is None) == (self.phone is None):
+            raise ValueError("Give either a phone number or a worker_id")
+        return self
+
+
+class CrewMemberOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     worker_id: uuid.UUID
+    display_name: str | None
+    is_accepted: bool
 
 
 class CrewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     lead_id: uuid.UUID
     name: str | None
+    # Accepted members only; `members` also lists open invitations.
     member_ids: list[uuid.UUID]
+    members: list[CrewMemberOut]
+
+
+class CrewMembershipOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    crew_id: uuid.UUID
+    crew_name: str | None
+    lead_name: str | None
+    is_accepted: bool
 
 
 class CrewOrderCreate(BaseModel):
@@ -76,13 +106,56 @@ class CrewOrderOut(BaseModel):
     materials_amount: Decimal | None
     quote_amount: Decimal | None
     completion_note: str | None
+    commission_percent: Decimal | None = None
     created_at: datetime
     updated_at: datetime
 
 
+class DeclinedCrewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lead_id: uuid.UUID
+    crew_name: str | None
+    lead_name: str | None
+
+
+class StaffDeclinedCrewOut(DeclinedCrewOut):
+    lead_phone: str
+
+
+class CrewOrderDetailOut(CrewOrderOut):
+    crew_name: str | None
+    # The other side's name and number, only while a crew is booked.
+    contact_name: str | None
+    contact_phone: str | None
+    was_declined: bool
+    # Crews that were booked and turned it down. Empty for the crew leader.
+    declined_crews: list[DeclinedCrewOut]
+
+
+class StaffCrewOrderOut(BaseModel):
+    id: uuid.UUID
+    status: CrewOrderStatusEnum
+    trade: TradeEnum
+    suburb: str
+    workers_needed: int
+    quote_amount: Decimal | None
+    currency: CurrencyEnum | None
+    created_at: datetime | None
+    crew_name: str | None
+    buyer_id: uuid.UUID
+    buyer_name: str | None
+    buyer_phone: str
+    lead_name: str | None
+    lead_phone: str | None
+    declined_crews: list[StaffDeclinedCrewOut]
+
+
 class CrewBookingCreate(BaseModel):
     crew_id: uuid.UUID
-    deposit_amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    # Older apps still send a deposit. Nobody holds money (ADR-016), so it is ignored.
+    deposit_amount: Decimal | None = Field(default=None, max_digits=10, decimal_places=2)
+    # How the two agreed to pay each other.
     currency: CurrencyEnum = CurrencyEnum.USD
 
 
@@ -126,3 +199,17 @@ class CrewMatchCandidateOut(BaseModel):
     distance_band: DistanceBandEnum
     distance_km: float
     reason: str
+
+
+class WorkCloseCreate(BaseModel):
+    """Why staff ended work under way. Only staff see it."""
+
+    note: str = Field(min_length=3, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str) -> str:
+        cleaned = strip_tags(value).strip()
+        if len(cleaned) < 3:
+            raise ValueError("Say why, in a few words")
+        return cleaned

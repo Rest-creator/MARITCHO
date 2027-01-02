@@ -28,7 +28,7 @@ async def _completed_job(client, buyer, worker) -> str:
     await client.post(
         f"/jobs/{job_id}/book",
         headers=auth_headers(buyer),
-        json={"worker_id": str(worker.id), "deposit_amount": "10.00"},
+        json={"worker_id": str(worker.id)},
     )
     await client.post(
         f"/jobs/{job_id}/quote",

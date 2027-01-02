@@ -14,7 +14,7 @@ import 'package:mobile/features/suburbs/data/repositories/suburbs_repository.dar
 /// - Step indicator: "Step 1 of 2" + 50% progress bar (for worker sign up)
 /// - Title: "Let's get you set up" (or "Welcome back" when in login mode)
 /// - Subtitle: "A few details so the right people can find you — no email needed."
-/// - Segmented role tabs: "I need work done" (BUYER) vs "I find work" (WORKER)
+/// - Segmented role tabs: "I need work done" (BUYER) vs "Find Work" (WORKER)
 /// - Full name field ("Your full name")
 /// - Phone number with "+263" country tag and "71 950 9816" placeholder
 /// - Password with eye visibility toggle ("At least 8 characters")
@@ -298,7 +298,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                'I find work',
+                                'Find Work',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: _role == 'WORKER'

@@ -11,11 +11,14 @@ import { Screen } from "@/components/ui/Screen";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { distanceBandLabel, formatKm, formatMoney, formatRelativeTime } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
+import { BlockedNotice } from "@/features/billing/BlockedNotice";
+import { CommissionNote } from "@/features/billing/CommissionNote";
+import { useMyBilling } from "@/features/billing/hooks";
 import { useJobEligibility, useMyOffers, useOpenJobs, useSubmitOffer } from "@/features/jobs/hooks";
 import { counterOfferChips, resolvePricingMode, splitTiming } from "@/features/jobs/job-helpers";
 import { ClientRatingLine } from "@/features/reviews/ClientRatingLine";
 import { ShareJobButton } from "@/features/jobs/ShareJobButton";
-import { parseOfferAmount } from "@/features/worker/money-input";
+import { parseAmount } from "@/core/format/money-input";
 
 type Props = { jobId: string };
 
@@ -28,6 +31,7 @@ export function JobDetailScreen({ jobId }: Props) {
   const openJobs = useOpenJobs();
   const offers = useMyOffers();
   const submitOffer = useSubmitOffer();
+  const billing = useMyBilling();
   const job = openJobs.data?.find((item) => item.job_id === jobId);
   const existing = offers.data?.find((offer) => offer.job_id === jobId);
   // Only asked when the job isn't on the worker's (skill-filtered) list.
@@ -60,14 +64,21 @@ export function JobDetailScreen({ jobId }: Props) {
         ) : eligibility.isPending && eligibility.fetchStatus !== "idle" ? (
           <Skeleton height={160} />
         ) : isSkillMismatch && eligibility.data ? (
-          <EmptyState title="This job isn't a match for your skills" icon="briefcase">
+          <EmptyState
+            title={
+              eligibility.data.missing_check
+                ? "This job is for checked workers"
+                : "This job isn't a match for your skills"
+            }
+            icon="briefcase"
+          >
             <span style={{ display: "block" }}>{eligibility.data.reason}</span>
             <Link
-              href="/worker/skills"
+              href={eligibility.data.missing_check ? "/worker/account" : "/worker/skills"}
               className="btn btn--soft btn--sm"
               style={{ marginTop: 12, display: "inline-flex" }}
             >
-              Add a skill
+              {eligibility.data.missing_check ? "Go to my account" : "Add a skill"}
             </Link>
           </EmptyState>
         ) : (
@@ -88,6 +99,7 @@ export function JobDetailScreen({ jobId }: Props) {
   const showPriceField = isCountering || budget === null;
   const priceValue = price ?? String(existing?.quoted_amount ?? budget ?? "");
   const noteValue = note ?? existing?.availability_note ?? "";
+  const shownPrice = showPriceField ? parseAmount(priceValue) : budget;
   const isSending = submitOffer.isPending && !submitOffer.isPaused;
 
   function send(amount: number): void {
@@ -108,7 +120,7 @@ export function JobDetailScreen({ jobId }: Props) {
   /** "Send my price": the worker's own price. */
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const amount = parseOfferAmount(priceValue);
+    const amount = parseAmount(priceValue);
     if (amount === null) {
       setError("Enter the price you'd charge, in US dollars.");
       return;
@@ -174,7 +186,7 @@ export function JobDetailScreen({ jobId }: Props) {
           <span className="text-emerald" style={{ display: "flex" }}>
             <Icon name="shieldCheck" size={18} />
           </span>
-          The exact address is shared with you once you&apos;re hired. Payment is held by Maritcho.
+          The exact address is shared with you once you&apos;re hired. The client pays you directly.
         </div>
 
         {existing && (
@@ -241,6 +253,10 @@ export function JobDetailScreen({ jobId }: Props) {
             {error ?? submitOffer.error?.message}
           </p>
         )}
+        {billing.data?.is_live && (
+          <CommissionNote percent={billing.data.commission_percent} price={shownPrice} />
+        )}
+        <BlockedNotice />
         <div className="spacer" />
 
         {budget !== null && !showPriceField ? (

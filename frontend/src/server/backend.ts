@@ -64,34 +64,7 @@ export function sessionCookieOptions(maxAge: number = SESSION_MAX_AGE_SECONDS) {
 }
 
 /**
- * Only these top-level backend paths are reachable through the BFF proxy.
- * Ops-only surfaces (`/admin/...`) and provider callbacks (`/webhooks/...`)
- * are deliberately not exposed to the browser.
- */
-const PROXY_ALLOWED_ROOTS: ReadonlySet<string> = new Set([
-  "jobs",
-  "workers",
-  "suburbs",
-  "users",
-  "crews",
-  "crew-orders",
-  // Two-way reviews (ADR-011). OPS moderation (/ops/...) stays off the proxy.
-  "reviews",
-  "clients",
-  // Photo and voice-note uploads, and reading them back (WEB-004, issue #1).
-  "media",
-]);
-
-/**
  * Largest upload the proxy passes on. Photos are shrunk on the phone to well
  * under this; anything bigger is refused before it costs anyone data twice.
  */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
-
-export function isProxyPathAllowed(segments: readonly string[]): boolean {
-  const [root] = segments;
-  if (root === undefined || !PROXY_ALLOWED_ROOTS.has(root)) {
-    return false;
-  }
-  return segments.every((segment) => segment !== ".." && segment !== "." && segment !== "");
-}

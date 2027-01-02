@@ -8,12 +8,20 @@ from `timestamptz` columns are aware, so the same message showed two
 different times depending on how it arrived. Use these helpers instead.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
+
+# Zimbabwe is UTC+2 all year.
+LOCAL_TZ = timezone(timedelta(hours=2))
 
 
 def utcnow() -> datetime:
     """The current time as an aware UTC datetime."""
     return datetime.now(UTC)
+
+
+def local_date(value: datetime) -> date:
+    """The calendar day it is in Zimbabwe at that moment."""
+    return value.astimezone(LOCAL_TZ).date()
 
 
 def as_utc(value: datetime | None) -> datetime | None:

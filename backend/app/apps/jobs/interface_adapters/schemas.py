@@ -14,6 +14,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 from app.shared_kernel.text import strip_tags
 
@@ -30,6 +31,8 @@ class JobRequestCreate(BaseModel):
     budget_amount: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    # Premium employers can limit a job to checked workers (ADR-017).
+    required_check: WorkerCheckEnum | None = None
 
     @field_validator("suburb", "address", "problem_description")
     @classmethod
@@ -57,6 +60,7 @@ class JobRequestUpdate(BaseModel):
     budget_amount: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     needed_by: NeededByEnum | None = None
     pricing_mode: PricingModeEnum | None = None
+    required_check: WorkerCheckEnum | None = None
 
     @field_validator("suburb", "address", "problem_description")
     @classmethod
@@ -98,6 +102,8 @@ class JobOut(BaseModel):
     updated_at: datetime
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    required_check: WorkerCheckEnum | None = None
+    commission_percent: Decimal | None = None
     worker_display_name: str | None = None
 
 
@@ -128,6 +134,8 @@ class MyJobOut(BaseModel):
     updated_at: datetime
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    required_check: WorkerCheckEnum | None = None
+    commission_percent: Decimal | None = None
     worker_display_name: str | None = None
     offer_count: int
 
@@ -151,7 +159,9 @@ class MyOfferOut(BaseModel):
 
 class BookingCreate(BaseModel):
     worker_id: uuid.UUID
-    deposit_amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    # Older apps still send a deposit. Nobody holds money (ADR-016), so it is ignored.
+    deposit_amount: Decimal | None = Field(default=None, max_digits=10, decimal_places=2)
+    # How the two agreed to pay each other.
     currency: CurrencyEnum = CurrencyEnum.USD
 
 
@@ -221,6 +231,39 @@ class DisputeOut(BaseModel):
     responded_at: datetime | None
 
 
+class OpenDisputeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    job_id: uuid.UUID
+    trade: TradeEnum
+    suburb: str
+    reason: str
+    created_at: datetime | None
+    quote_amount: Decimal | None
+    currency: CurrencyEnum | None
+    client_id: uuid.UUID
+    client_name: str | None
+    client_phone: str
+    worker_id: uuid.UUID
+    worker_name: str | None
+    worker_phone: str
+
+
+class DisputeCloseCreate(BaseModel):
+    """What was agreed with both people, for staff to look back on."""
+
+    note: str = Field(min_length=3, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str) -> str:
+        cleaned = strip_tags(value).strip()
+        if len(cleaned) < 3:
+            raise ValueError("Say what was agreed, in a few words")
+        return cleaned
+
+
 class LedgerEntryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -255,6 +298,7 @@ class JobEligibilityOut(BaseModel):
     matched_by: MatchBasis | None
     similarity_score: float | None
     reason: str
+    missing_check: WorkerCheckEnum | None = None
 
 
 class MatchCandidateOut(BaseModel):
@@ -336,6 +380,7 @@ class OpenJobOut(BaseModel):
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
     similarity_score: float | None = None
+    is_premium: bool = False
 
 
 class JobSearchResultOut(BaseModel):
@@ -365,3 +410,17 @@ class SkillSearchResultOut(BaseModel):
     trade: TradeEnum | None
     category: str
     similarity_score: float
+
+
+class WorkCloseCreate(BaseModel):
+    """Why staff ended work under way. Only staff see it."""
+
+    note: str = Field(min_length=3, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str) -> str:
+        cleaned = strip_tags(value).strip()
+        if len(cleaned) < 3:
+            raise ValueError("Say why, in a few words")
+        return cleaned

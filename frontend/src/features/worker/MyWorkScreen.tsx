@@ -15,6 +15,7 @@ import {
 } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
 import { isOpenStatus, splitTiming } from "@/features/jobs/job-helpers";
+import { CrewLink } from "@/features/crews/worker/CrewLink";
 import { ActiveJobCard } from "@/features/worker/ActiveJobCard";
 import { monthLabel, summariseMonth } from "@/features/worker/earnings";
 import { WorkerTabBar } from "@/features/worker/WorkerTabBar";
@@ -35,7 +36,8 @@ export function MyWorkScreen({ initialTab }: Props) {
 
   const jobs = screen.data?.assigned ?? [];
   const activeJobs = jobs.filter((job) => ACTIVE_STATUSES.has(job.status));
-  const doneJobs = jobs.filter((job) => job.status === "COMPLETED");
+  // Cancelled here means Maritcho ended it after the worker was hired.
+  const doneJobs = jobs.filter((job) => job.status === "COMPLETED" || job.status === "CANCELLED");
   const offers = screen.data?.offers ?? [];
   const openOffers = offers.filter((offer) => isOpenStatus(offer.job_status));
   const offerByJob = new Map(offers.map((offer) => [offer.job_id, offer.quoted_amount]));
@@ -79,6 +81,8 @@ export function MyWorkScreen({ initialTab }: Props) {
           Your standing is paused while a concern is open. Answer it from the Active tab.
         </div>
       )}
+
+      <CrewLink />
 
       <div className="segmented" role="tablist" aria-label="My work">
         {tabs.map((option) => (
@@ -182,10 +186,13 @@ export function MyWorkScreen({ initialTab }: Props) {
                     tradeLabel(job.trade)}
                 </div>
                 <div className="meta">
-                  {job.suburb} · signed off {formatShortDate(job.updated_at)}
+                  {job.suburb} · {job.status === "CANCELLED" ? "ended by Maritcho" : "signed off"}{" "}
+                  {formatShortDate(job.updated_at)}
                 </div>
               </div>
-              <span style={{ fontWeight: 700 }}>{formatMoney(job.quote_amount)}</span>
+              {job.status === "COMPLETED" && (
+                <span style={{ fontWeight: 700 }}>{formatMoney(job.quote_amount)}</span>
+              )}
             </Link>
           ))}
         </>

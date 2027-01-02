@@ -1,11 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  MAX_UPLOAD_BYTES,
-  backendFetch,
-  isProxyPathAllowed,
-  readAccessToken,
-} from "@/server/backend";
+import { MAX_UPLOAD_BYTES, backendFetch, readAccessToken } from "@/server/backend";
+import { isProxyPathAllowed } from "@/server/proxy-policy";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -81,7 +77,10 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
     const isMediaFile = path[0] === "media" && path.length > 1 && request.method === "GET";
     responseHeaders.set(
       "cache-control",
-      isMediaFile && upstream.ok ? MEDIA_CACHE_CONTROL : "no-store",
+      // The backend marks an ID photo a staff member is checking as no-store.
+      isMediaFile && upstream.ok && upstream.headers.get("cache-control") !== "no-store"
+        ? MEDIA_CACHE_CONTROL
+        : "no-store",
     );
     const responseBody = upstream.status === 204 ? null : await upstream.arrayBuffer();
     return new Response(responseBody, { status: upstream.status, headers: responseHeaders });

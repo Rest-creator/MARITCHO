@@ -18,13 +18,16 @@ import { updateProfile, useLocalProfile } from "@/core/session/profile-store";
 import { useSession } from "@/core/session/SessionProvider";
 import { SkillPicker } from "@/features/worker/SkillPicker";
 import {
+  useAddWorkPhoto,
   useRegisterServiceArea,
   useRegisterSkill,
   useServiceAreas,
   useSkills,
   useSuburbs,
   useUpdateUserProfile,
+  useWorkPhotos,
 } from "@/features/workers/hooks";
+import { MAX_WORK_PHOTOS } from "@/features/workers/work-photos";
 import { MAX_TRAVEL_KM, MIN_TRAVEL_KM, clampTravelKm } from "@/core/format/travel";
 
 export const MAX_SKILLS = 5;
@@ -47,6 +50,12 @@ export function WorkerSkillsScreen({ nextPath = null }: Props) {
   const updateServerProfile = useUpdateUserProfile();
   const canUpload = useMediaUploads();
   const { upload } = useUpload();
+  const workPhotos = useWorkPhotos();
+  const addWorkPhoto = useAddWorkPhoto();
+  // Counted once, so photos saved by a failed attempt don't shrink the strip mid-retry.
+  const [photoCountAtStart, setPhotoCountAtStart] = useState<number | null>(null);
+  if (photoCountAtStart === null && workPhotos.data) setPhotoCountAtStart(workPhotos.data.length);
+  const photoPlaces = MAX_WORK_PHOTOS - (photoCountAtStart ?? 0);
 
   const registered = new Set<Trade>((skills.data ?? []).map((skill) => skill.trade));
   const [picked, setPicked] = useState<Trade[]>([]);
@@ -130,17 +139,19 @@ export function WorkerSkillsScreen({ nextPath = null }: Props) {
       return;
     }
     try {
-      let proofUrl: string | undefined;
-      if (photos[0] !== undefined && canUpload) {
+      // Photos first: re-sending one after a failed save can't add it twice.
+      if (canUpload) {
         try {
-          proofUrl = await upload(photos[0], "photo");
+          for (const photo of photos) {
+            await addWorkPhoto.mutateAsync(await upload(photo, "photo"));
+          }
         } catch (failure: unknown) {
           if (!isUploadUnavailable(failure)) throw failure;
         }
       }
       // Sequential on purpose: one small request at a time on a weak connection.
       for (const trade of picked) {
-        await registerSkill.mutateAsync(proofUrl ? { trade, proof_url: proofUrl } : trade);
+        await registerSkill.mutateAsync(trade);
       }
       if (!knownArea) {
         await registerArea.mutateAsync(serviceArea);
@@ -187,12 +198,19 @@ export function WorkerSkillsScreen({ nextPath = null }: Props) {
       <SkillPicker registered={registered} picked={picked} max={MAX_SKILLS} onToggle={toggle} />
 
       <section className="card" style={{ padding: 14 }}>
-        <div style={{ fontSize: 15, fontWeight: 700 }}>Show your work</div>
+        <div style={{ fontSize: 15, fontWeight: 700 }}>Evidence of works completed</div>
         <div className="meta meta--secondary" style={{ marginTop: 3, lineHeight: 1.5 }}>
           Photos of jobs you&apos;ve done. Clients trust what they can see.
         </div>
         <div style={{ marginTop: 12 }}>
-          <PhotoStrip layout="grid" max={6} addLabel="Add" onChange={setPhotos} />
+          {photoPlaces > 0 ? (
+            <PhotoStrip layout="grid" max={photoPlaces} addLabel="Add" onChange={setPhotos} />
+          ) : (
+            <p className="meta">
+              You have {MAX_WORK_PHOTOS} photos, the most you can show. Remove one in My profile to
+              add another.
+            </p>
+          )}
         </div>
       </section>
 

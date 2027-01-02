@@ -22,6 +22,7 @@ def person_from_model(model: PersonModel) -> Person:
         travel_km=model.travel_km,
         home_suburb=model.home_suburb,
         password_hash=model.password_hash,
+        frozen_at=model.frozen_at,
         roles=_roles_from_storage(model.roles),
     )
 
@@ -41,6 +42,15 @@ class SqlAlchemyPersonRepository(PersonRepository):
 
     async def get_by_id(self, person_id: uuid.UUID) -> Person | None:
         model = await self._db.get(PersonModel, person_id)
+        return person_from_model(model) if model else None
+
+    async def get_for_update(self, person_id: uuid.UUID) -> Person | None:
+        model = await self._db.scalar(
+            select(PersonModel)
+            .where(PersonModel.id == person_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
         return person_from_model(model) if model else None
 
     async def get_by_phone(self, phone: str) -> Person | None:

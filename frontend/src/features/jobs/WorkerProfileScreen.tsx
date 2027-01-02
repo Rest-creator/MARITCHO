@@ -25,18 +25,20 @@ import {
   isOpenStatus,
   matchExplanation,
 } from "@/features/jobs/job-helpers";
+import { useWorkerProfile } from "@/features/workers/hooks";
+import { WorkPhotoGallery } from "@/features/workers/WorkPhotoGallery";
 
 type Props = { jobId: string; workerId: string };
 
 /**
  * Design E5 · Worker profile & references, built from the matching
- * engine's view of this worker for this job (the backend has no public
- * worker-profile endpoint yet, so past-work photos and written reviews
- * are not shown).
+ * engine's view of this worker for this job, plus the photos of completed
+ * work from their public profile.
  */
 export function WorkerProfileScreen({ jobId, workerId }: Props) {
   const job = useJob(jobId);
   const matches = useMatches(jobId, job.data ? isOpenStatus(job.data.status) : false);
+  const workPhotos = useWorkerProfile(workerId).data?.work_photo_urls ?? [];
   const [isHiring, setIsHiring] = useState(false);
   const candidate = matches.data?.find((item) => item.worker_id === workerId);
 
@@ -160,6 +162,13 @@ export function WorkerProfileScreen({ jobId, workerId }: Props) {
             </div>
           )}
         </section>
+
+        {workPhotos.length > 0 && (
+          <section className="stack" style={{ gap: 8 }}>
+            <h2 style={{ fontSize: 14, fontWeight: 700 }}>Evidence of works completed</h2>
+            <WorkPhotoGallery urls={workPhotos} label={`${title}'s completed work`} />
+          </section>
+        )}
       </main>
 
       <div className="action-bar">

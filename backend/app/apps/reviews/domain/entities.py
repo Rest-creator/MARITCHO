@@ -6,12 +6,13 @@ from datetime import datetime
 from decimal import Decimal
 
 from app.shared_kernel.enums import ReviewDirectionEnum, ReviewTagEnum, TradeEnum
+from app.shared_kernel.work import WorkRef
 
 
 @dataclass
 class Review:
     id: uuid.UUID
-    job_id: uuid.UUID
+    work: WorkRef
     direction: ReviewDirectionEnum
     author_id: uuid.UUID
     subject_id: uuid.UUID
@@ -30,6 +31,14 @@ class Review:
     report_reason: str | None = None
     hidden_at: datetime | None = None
 
+    @property
+    def job_id(self) -> uuid.UUID | None:
+        return self.work.job_id
+
+    @property
+    def crew_order_id(self) -> uuid.UUID | None:
+        return self.work.crew_order_id
+
     def is_visible(self, now: datetime) -> bool:
         if self.hidden_at is not None:
             return False
@@ -37,16 +46,16 @@ class Review:
 
 
 @dataclass
-class JobReviewContext:
-    """What the review rules need to know about a job."""
+class ReviewContext:
+    """What the review rules need to know about a job or crew job. For a crew
+    job the "worker" is the crew's leader, who agreed the price."""
 
-    job_id: uuid.UUID
+    work: WorkRef
     buyer_id: uuid.UUID
     worker_id: uuid.UUID | None
     is_completed: bool
     signed_off_at: datetime | None
     had_dispute: bool
-    trade: TradeEnum
 
 
 @dataclass
@@ -86,10 +95,11 @@ class ReviewPage:
 
 
 @dataclass
-class JobReviews:
-    """Both sides of one job's reviews, as one party sees them."""
+class WorkReviews:
+    """Both sides' reviews of one job or crew job, as one party sees them."""
 
-    job_id: uuid.UUID
+    job_id: uuid.UUID | None
+    crew_order_id: uuid.UUID | None
     my_direction: ReviewDirectionEnum
     window_closes_at: datetime | None
     can_review: bool

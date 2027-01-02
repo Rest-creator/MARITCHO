@@ -139,7 +139,6 @@ class _FakeJobsRepository extends JobsRepository {
   Future<Result<Job, Failure>> bookJob({
     required String jobId,
     required String workerId,
-    required double depositAmount,
     String currency = 'USD',
   }) async => bookJobResult;
 
@@ -204,11 +203,7 @@ void main() {
       await cubit.loadMatches('job-1');
       expect(cubit.state, isA<ApplicantsLoaded>());
 
-      await cubit.hireWorker(
-        jobId: 'job-1',
-        workerId: 'worker-1',
-        depositAmount: 30,
-      );
+      await cubit.hireWorker(jobId: 'job-1', workerId: 'worker-1');
       expect(cubit.state, isA<ApplicantsBooked>());
       await cubit.close();
     });

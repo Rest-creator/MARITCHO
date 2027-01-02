@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/core/api/http";
-import { fitWithin } from "@/core/media/compress-image";
+import { MAX_PHOTO_BYTES, compressImage, fitWithin } from "@/core/media/compress-image";
 import {
   fetchMediaCapability,
   isUploadUnavailable,
@@ -23,6 +23,38 @@ describe("fitWithin", () => {
 
   it("never enlarges a small photo", () => {
     expect(fitWithin(800, 600)).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe("compressImage", () => {
+  /** A canvas whose JPEGs weigh `bytesPerPixel`, whatever the quality. */
+  function stubCanvas(bytesPerPixel: number): void {
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn().mockResolvedValue({ width: 4000, height: 3000, close: vi.fn() }),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as null);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (
+      this: HTMLCanvasElement,
+      callback,
+    ) {
+      // Only the size matters here, so no real megabytes are allocated.
+      callback({ size: this.width * this.height * bytesPerPixel } as Blob);
+    });
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it("keeps redrawing smaller until the photo is under 1 MB", async () => {
+    stubCanvas(3);
+    const photo = await compressImage(new Blob(["x"]));
+    expect(photo.size).toBeLessThan(MAX_PHOTO_BYTES);
+  });
+
+  it("refuses a photo it can't get under 1 MB", async () => {
+    stubCanvas(1000);
+    await expect(compressImage(new Blob(["x"]))).rejects.toThrow("small enough");
   });
 });
 

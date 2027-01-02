@@ -15,7 +15,7 @@ Maritcho turns informal trade work into something that leaves a trace — allowi
 ## Core Problems Solved
 1. **Skill is invisible:** Tradesmen lack verifiable certificates. *Solution: Issue evidence (photos, dates, client sign-off) and an earned grade.*
 2. **Trust is unverifiable:** Buyers can't distinguish good tradesmen from bad until the job is half done. *Solution: Verify identity, publish standing, inspect before quoting, and guarantee a redo.*
-3. **Payment is unenforceable:** Tradesmen are vulnerable to unpaid labor. *Solution: Hold a deposit from booking and release the balance upon sign-off.*
+3. **Payment is unenforceable:** Tradesmen are vulnerable to unpaid labor. *Solution: Two-way reviews and reports that staff act on, up to freezing an account. People pay each other directly (ADR-016, replacing the held deposit).*
 
 ## Success Parameters (Target by Month Six)
 - **Fill rate (Requests that put a worker at the door):** Above 85%

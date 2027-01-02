@@ -97,7 +97,7 @@ async def test_worker_in_hiring_mode_can_still_be_found_and_booked(client, buyer
     await client.get(f"/jobs/{job_id}/matches", headers=auth_headers(buyer))
     booked = await client.post(
         f"/jobs/{job_id}/book",
-        json={"worker_id": dual_id, "deposit_amount": "20.00"},
+        json={"worker_id": dual_id},
         headers=auth_headers(buyer),
     )
     assert booked.status_code == 200, booked.text
@@ -142,7 +142,7 @@ async def test_dual_role_account_cannot_offer_on_or_book_their_own_job(client):
     await client.get(f"/jobs/{job_id}/matches", headers=dual)
     booked = await client.post(
         f"/jobs/{job_id}/book",
-        json={"worker_id": (await _me(client, dual))["id"], "deposit_amount": "20.00"},
+        json={"worker_id": (await _me(client, dual))["id"]},
         headers=dual,
     )
     assert booked.status_code == 422, booked.text

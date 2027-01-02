@@ -11,7 +11,7 @@ JOB_PAYLOAD = {
 }
 
 
-async def _book_and_quote(client, buyer, worker, deposit="50.00", quote="200.00"):
+async def _book_and_quote(client, buyer, worker, quote="200.00"):
     """Create a fresh job and take it through booking + quoting for `worker`."""
     create_response = await client.post(
         "/jobs/request", json=JOB_PAYLOAD, headers=auth_headers(buyer)
@@ -21,7 +21,7 @@ async def _book_and_quote(client, buyer, worker, deposit="50.00", quote="200.00"
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": deposit},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
     await client.post(

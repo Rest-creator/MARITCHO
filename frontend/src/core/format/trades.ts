@@ -2,16 +2,14 @@ import type { Trade } from "@/core/api/schemas";
 import type { IconName } from "@/components/ui/Icon";
 
 /*
- * The design's skill catalogue is broader than the backend's TradeEnum
- * (six trades in Stage One). Skills that map to a backend trade are
- * selectable; the rest are shown as "soon" so people can see where
- * Maritcho is heading without being able to post a job nobody can match.
+ * The skill catalogue. Every skill maps to a backend trade (TradeEnum), so
+ * anything listed here can be posted, registered and matched.
  */
 
 export interface SkillOption {
   id: string;
   label: string;
-  trade: Trade | null;
+  trade: Trade;
   /** Everyday words people use for this work ("geyser", "gate"), for free-text search. */
   keywords?: readonly string[];
 }
@@ -159,28 +157,33 @@ export const SKILL_GROUPS: readonly SkillGroup[] = [
       {
         id: "gardener",
         label: "Gardener",
-        trade: null,
+        trade: "GARDENING",
         keywords: ["garden", "gardening", "hedge", "flowers"],
       },
       {
         id: "grass-cutter",
         label: "Grass cutter",
-        trade: null,
+        trade: "GARDENING",
         keywords: ["grass", "lawn", "mowing", "slashing"],
       },
       {
         id: "tree-cutter",
         label: "Tree cutter",
-        trade: null,
+        trade: "GARDENING",
         keywords: ["tree", "trees", "branches"],
       },
       {
         id: "farm-worker",
         label: "Farm worker",
-        trade: null,
+        trade: "FARM_WORK",
         keywords: ["farm", "farming", "crops", "planting", "harvest"],
       },
-      { id: "trencher", label: "Trencher", trade: null, keywords: ["trench", "digging", "dig"] },
+      {
+        id: "trencher",
+        label: "Trencher",
+        trade: "TRENCHING",
+        keywords: ["trench", "digging", "dig"],
+      },
     ],
   },
   {
@@ -189,22 +192,20 @@ export const SKILL_GROUPS: readonly SkillGroup[] = [
       {
         id: "house-help",
         label: "House help",
-        trade: null,
+        trade: "HOUSE_HELP",
         keywords: ["cleaning", "clean", "housework", "maid"],
       },
       {
-        id: "baby-sitter",
-        label: "Baby sitter",
-        trade: null,
-        keywords: ["baby", "babysitting", "child", "children", "nanny"],
+        id: "laundry",
+        label: "Laundry",
+        trade: "LAUNDRY",
+        keywords: ["washing", "ironing", "clothes"],
       },
-      { id: "laundry", label: "Laundry", trade: null, keywords: ["washing", "ironing", "clothes"] },
-      { id: "dog-walker", label: "Dog walker", trade: null, keywords: ["dog", "dogs", "pets"] },
       {
-        id: "school-run",
-        label: "School run driver",
-        trade: null,
-        keywords: ["driver", "driving", "school", "transport"],
+        id: "dog-walker",
+        label: "Dog walker",
+        trade: "DOG_WALKING",
+        keywords: ["dog", "dogs", "pets"],
       },
     ],
   },
@@ -214,16 +215,21 @@ export const SKILL_GROUPS: readonly SkillGroup[] = [
       {
         id: "mechanic",
         label: "Motor mechanic",
-        trade: null,
+        trade: "MECHANIC",
         keywords: ["car", "engine", "vehicle", "service", "motor"],
       },
       {
         id: "panel-beater",
         label: "Panel beater",
-        trade: null,
+        trade: "PANEL_BEATING",
         keywords: ["panel", "dent", "spray", "body"],
       },
-      { id: "car-washer", label: "Car washer", trade: null, keywords: ["car", "wash", "valet"] },
+      {
+        id: "car-washer",
+        label: "Car washer",
+        trade: "CAR_WASH",
+        keywords: ["car", "wash", "valet"],
+      },
     ],
   },
 ];
@@ -301,6 +307,20 @@ const TRADE_LABELS: Record<Trade, string> = {
   WELDING: "Welder",
   BUILDING: "Builder",
   APPLIANCE_REPAIR: "Appliance repair",
+  GARDENING: "Gardener",
+  CARPENTRY: "Carpenter",
+  PAINTING: "Painter",
+  TILING: "Tiler",
+  ROOFING: "Roofer",
+  GENERAL_MAINTENANCE: "General maintenance",
+  FARM_WORK: "Farm worker",
+  TRENCHING: "Trencher",
+  HOUSE_HELP: "House help",
+  LAUNDRY: "Laundry",
+  DOG_WALKING: "Dog walker",
+  MECHANIC: "Motor mechanic",
+  PANEL_BEATING: "Panel beater",
+  CAR_WASH: "Car washer",
 };
 
 export function tradeLabel(trade: Trade): string {
@@ -314,6 +334,20 @@ const TRADE_WORK_LABELS: Record<Trade, string> = {
   WELDING: "Welding",
   BUILDING: "Building",
   APPLIANCE_REPAIR: "Appliances",
+  GARDENING: "Gardening",
+  CARPENTRY: "Carpentry",
+  PAINTING: "Painting",
+  TILING: "Tiling",
+  ROOFING: "Roofing",
+  GENERAL_MAINTENANCE: "Maintenance",
+  FARM_WORK: "Farm work",
+  TRENCHING: "Trenching",
+  HOUSE_HELP: "House help",
+  LAUNDRY: "Laundry",
+  DOG_WALKING: "Dog walking",
+  MECHANIC: "Mechanics",
+  PANEL_BEATING: "Panel beating",
+  CAR_WASH: "Car washing",
 };
 
 /** "Welding" rather than "Welder" — for filters that describe the work. */
@@ -328,12 +362,27 @@ const TRADE_ICONS: Record<Trade, IconName> = {
   WELDING: "flame",
   BUILDING: "bricks",
   APPLIANCE_REPAIR: "appliance",
+  GARDENING: "leaf",
+  CARPENTRY: "wrench",
+  PAINTING: "home",
+  TILING: "bricks",
+  ROOFING: "home",
+  GENERAL_MAINTENANCE: "wrench",
+  FARM_WORK: "leaf",
+  TRENCHING: "wrench",
+  HOUSE_HELP: "house",
+  LAUNDRY: "drop",
+  DOG_WALKING: "users",
+  MECHANIC: "mechanic",
+  PANEL_BEATING: "car",
+  CAR_WASH: "car",
 };
 
 export function tradeIcon(trade: Trade): IconName {
   return TRADE_ICONS[trade];
 }
 
+/** Trades with a skill in the catalogue, offered in pickers and filters. */
 export const TRADES: readonly Trade[] = [
   "PLUMBING",
   "ELECTRICAL",
@@ -341,6 +390,15 @@ export const TRADES: readonly Trade[] = [
   "WELDING",
   "BUILDING",
   "APPLIANCE_REPAIR",
+  "GARDENING",
+  "FARM_WORK",
+  "TRENCHING",
+  "HOUSE_HELP",
+  "LAUNDRY",
+  "DOG_WALKING",
+  "MECHANIC",
+  "PANEL_BEATING",
+  "CAR_WASH",
 ];
 
 /**
@@ -349,7 +407,7 @@ export const TRADES: readonly Trade[] = [
  */
 export function describeWithSkill(skill: SkillOption, description: string): string {
   const text = description.trim();
-  if (skill.trade === null || TRADE_LABELS[skill.trade] === skill.label) {
+  if (TRADE_LABELS[skill.trade] === skill.label) {
     return text;
   }
   return `${skill.label}: ${text}`;
@@ -363,23 +421,18 @@ export function predictSkills(query: string): SkillOption[] {
   const q = query.trim().toLowerCase();
   if (q === "") return [];
 
-  const selectable = ALL_SKILLS.filter((skill) => skill.trade !== null);
-  const byPrefix = selectable.filter((skill) => skill.label.toLowerCase().startsWith(q));
-  const byLabel = selectable.filter(
+  const byPrefix = ALL_SKILLS.filter((skill) => skill.label.toLowerCase().startsWith(q));
+  const byLabel = ALL_SKILLS.filter(
     (skill) => !byPrefix.includes(skill) && skill.label.toLowerCase().includes(q),
   );
-  const byKeyword = selectable.filter(
+  const byKeyword = ALL_SKILLS.filter(
     (skill) =>
       !byPrefix.includes(skill) &&
       !byLabel.includes(skill) &&
       (skill.keywords ?? []).some((kw) => kw.startsWith(q) || (q.length >= 3 && kw.includes(q))),
   );
   const byFreeText = matchSkills(query).filter(
-    (skill) =>
-      skill.trade !== null &&
-      !byPrefix.includes(skill) &&
-      !byLabel.includes(skill) &&
-      !byKeyword.includes(skill),
+    (skill) => !byPrefix.includes(skill) && !byLabel.includes(skill) && !byKeyword.includes(skill),
   );
 
   return [...byPrefix, ...byLabel, ...byKeyword, ...byFreeText].slice(0, 6);
@@ -394,7 +447,7 @@ export function composeSkillWithWriteIn(
   writeIn: string,
 ): SkillOption | null {
   const trimmed = writeIn.trim();
-  if (baseSkill !== null && baseSkill.trade !== null) {
+  if (baseSkill !== null) {
     if (trimmed === "" || trimmed.toLowerCase() === baseSkill.label.toLowerCase()) {
       return baseSkill;
     }
@@ -406,9 +459,7 @@ export function composeSkillWithWriteIn(
   }
   if (trimmed === "") return null;
 
-  const exact = ALL_SKILLS.find(
-    (skill) => skill.trade !== null && skill.label.toLowerCase() === trimmed.toLowerCase(),
-  );
+  const exact = ALL_SKILLS.find((skill) => skill.label.toLowerCase() === trimmed.toLowerCase());
   if (exact) return exact;
 
   const matched = predictSkills(trimmed)[0];

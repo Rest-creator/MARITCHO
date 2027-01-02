@@ -583,13 +583,6 @@ a.card:hover {
   color: inherit;
 }
 
-.chip__soon {
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-}
-
 .filter-chip {
   height: 36px;
   padding: 0 14px;
@@ -678,6 +671,11 @@ a.card:hover {
   color: var(--text-soft);
   font-size: var(--text-base);
   font-weight: 600;
+}
+
+.choice:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .choice[aria-pressed="true"] {
@@ -1562,6 +1560,10 @@ option {
   line-height: 1.45;
 }
 
+.banner > svg {
+  flex: none;
+}
+
 .banner--emerald {
   background: var(--emerald-tint-soft);
   border: 1px solid var(--emerald-edge);
@@ -1776,6 +1778,21 @@ option {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.photo-tile__remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
 }
 
 .photo-tile__caption {
@@ -2682,4 +2699,202 @@ a.list-row:hover {
 :root[data-theme="light"] .offline-banner {
   background: #e0f2fe;
   color: #075985;
+}
+
+/* ---------- Admin (ADR-014) ---------- */
+.admin-report {
+  gap: 14px;
+}
+
+.admin-report .section-title,
+.admin-section .section-title {
+  margin-bottom: 14px;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.admin-columns {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .admin-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.admin-list,
+.admin-people,
+.bar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-list > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line-faint);
+}
+
+.admin-list > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.admin-list > li:last-child {
+  padding-bottom: 0;
+}
+
+.admin-name,
+.admin-stats a,
+.admin-list a {
+  color: var(--text);
+}
+
+.admin-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.admin-facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.bar-list {
+  display: grid;
+  gap: 14px;
+}
+
+.bar-list__label {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+.bar-list__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-list__track {
+  height: 10px;
+  margin-top: 6px;
+}
+
+.bar-list .meta {
+  margin-top: 4px;
+}
+
+.bar-list__bar {
+  height: 100%;
+  min-width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--amber);
+}
+
+.day-chart {
+  display: flex;
+  gap: 8px;
+}
+
+.day-chart__readout {
+  min-height: 20px;
+  margin-bottom: 10px;
+}
+
+.day-chart__readout strong {
+  color: var(--text);
+}
+
+.day-chart__axis {
+  min-width: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Centres the first and last number on their gridlines. */
+  margin: -7px 0;
+  height: 174px;
+  font-size: var(--text-xs);
+  line-height: 14px;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-chart__plot {
+  flex: 1;
+  min-width: 0;
+  height: 160px;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background:
+    linear-gradient(var(--line-faint), var(--line-faint)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--line-faint), var(--line-faint)) 0 50% / 100% 1px no-repeat;
+}
+
+.day-chart__slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.day-chart__slot--active {
+  background: var(--glass-bold);
+}
+
+.day-chart__bar {
+  width: calc(100% - 2px);
+  max-width: 24px;
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: var(--amber);
+}
+
+.day-chart__ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0 28px;
+}
+
+.day-chart__table {
+  margin-top: 12px;
+}
+
+.day-chart__table summary {
+  cursor: pointer;
+}
+
+.day-chart__table table {
+  width: 100%;
+  max-width: 320px;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-chart__table :is(th, td) {
+  padding: 6px 0;
+  text-align: left;
+  border-top: 1px solid var(--line-faint);
+}
+
+.day-chart__table :is(th, td):last-child {
+  text-align: right;
 }

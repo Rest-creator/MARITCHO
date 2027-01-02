@@ -12,10 +12,12 @@ import { firstName, greeting } from "@/core/format/format";
 import { tradeWorkLabel } from "@/core/format/trades";
 import { updateProfile, useLocalProfile } from "@/core/session/profile-store";
 import { useOpenJobsSearch, useSearchOpenJobs } from "@/features/jobs/hooks";
+import { BlockedNotice } from "@/features/billing/BlockedNotice";
 import { OpenJobCard } from "@/features/worker/OpenJobCard";
 import {
   applyJobFilter,
   filterJobsByQuery,
+  premiumFirst,
   rankOpenJobs,
   isSameFilter,
   jobsWithinReach,
@@ -63,7 +65,10 @@ export function WorkerHomeScreen() {
         : undefined;
   const searched = filterJobsByQuery(reachable, searchQuery, vectorJobs);
   const offeredJobIds = new Set((screen.data?.offers ?? []).map((offer) => offer.job_id));
-  const visible = rankOpenJobs(applyJobFilter(searched, filter), offeredJobIds);
+  const ranked = rankOpenJobs(applyJobFilter(searched, filter), offeredJobIds);
+  const bestJobId = ranked[0]?.job.job_id;
+  // A search is about what fits the words, so Premium doesn't change its order.
+  const visible = searchQuery.trim() === "" ? premiumFirst(ranked, offeredJobIds) : ranked;
   const hasNoSkills = skills !== undefined && skills.length === 0;
   const name = firstName(profile.name);
 
@@ -118,6 +123,8 @@ export function WorkerHomeScreen() {
           }}
         />
       </div>
+
+      <BlockedNotice />
 
       {hasNoSkills && (
         <EmptyState
@@ -179,7 +186,7 @@ export function WorkerHomeScreen() {
                 isFeatured={index === 0}
                 hasOffered={offeredJobIds.has(job.job_id)}
                 matchReason={
-                  index === 0 && !offeredJobIds.has(job.job_id)
+                  job.job_id === bestJobId && !offeredJobIds.has(job.job_id)
                     ? ["Best match", ...reasons.slice(0, 2)].join(" · ")
                     : null
                 }

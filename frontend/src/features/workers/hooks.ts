@@ -9,6 +9,7 @@ import {
   fetchSuburbs,
   fetchWorkerProfile,
   fetchWorkerVetting,
+  fetchWorkPhotos,
   type AddReferenceInput,
   type FetchNearbyWorkersParams,
   type RegisterServiceAreaInput,
@@ -29,6 +30,7 @@ import type {
   WorkerProfile,
   WorkerSummary,
   WorkerVetting,
+  WorkPhoto,
 } from "@/core/api/schemas";
 import { mutationKeys, queryKeys } from "@/core/query/keys";
 
@@ -50,6 +52,10 @@ export function useWorkerVetting(enabled: boolean = true): UseQueryResult<Worker
 
 export function useReferences(enabled: boolean = true): UseQueryResult<Reference[]> {
   return useQuery({ queryKey: queryKeys.references, queryFn: fetchReferences, enabled });
+}
+
+export function useWorkPhotos(): UseQueryResult<WorkPhoto[]> {
+  return useQuery({ queryKey: queryKeys.workPhotos, queryFn: fetchWorkPhotos });
 }
 
 /** Suburb list changes rarely — keep it for a day. */
@@ -93,6 +99,16 @@ export function useAddReference() {
   return useMutation<Reference, Error, AddReferenceInput>({
     mutationKey: mutationKeys.addReference,
   });
+}
+
+/** Takes the uploaded photo's `/media/{id}` URL. */
+export function useAddWorkPhoto() {
+  return useMutation<WorkPhoto, Error, string>({ mutationKey: mutationKeys.addWorkPhoto });
+}
+
+/** Takes the work photo's id. */
+export function useRemoveWorkPhoto() {
+  return useMutation<void, Error, string>({ mutationKey: mutationKeys.removeWorkPhoto });
 }
 
 export function useVouchForWorker() {

@@ -10,7 +10,7 @@ type Props = {
   job: OpenJob;
   isFeatured: boolean;
   hasOffered: boolean;
-  /** Why this job is at the top ("Best match for you · needed today"). */
+  /** Why this job suits them best ("Best match for you · needed today"). */
   matchReason?: string | null;
 };
 
@@ -53,6 +53,11 @@ export function OpenJobCard({ job, isFeatured, hasOffered, matchReason = null }:
             {job.suburb} · {formatKm(job.distance_km)}
             {timing ? ` · ${timing}` : ""}
           </div>
+          {job.is_premium && (
+            <div className="badge badge--amber" style={{ marginTop: 6 }}>
+              Premium client
+            </div>
+          )}
           <div className="meta" style={{ marginTop: 4 }}>
             {tradeLabel(job.trade)} · {formatRelativeTime(job.created_at)}
           </div>

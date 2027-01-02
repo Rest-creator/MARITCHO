@@ -54,6 +54,16 @@ export interface RankedJob {
   reasons: string[];
 }
 
+/** Employers on Premium pay for this spot (ADR-017); jobs already answered stay at the bottom. */
+export function premiumFirst(
+  ranked: readonly RankedJob[],
+  answeredJobIds: ReadonlySet<string>,
+): RankedJob[] {
+  const isFirst = ({ job }: RankedJob): boolean =>
+    job.is_premium === true && !answeredJobIds.has(job.job_id);
+  return [...ranked.filter(isFirst), ...ranked.filter((entry) => !isFirst(entry))];
+}
+
 /**
  * "Jobs near you" order: the backend already keeps only jobs in the
  * worker's skills; this puts the best ones for them first — close, needed

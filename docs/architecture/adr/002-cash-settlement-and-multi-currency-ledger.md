@@ -3,6 +3,12 @@
 ## Status
 Accepted and implemented (revised 2026-09-18 — see "Revision" below; migration `22a5feb5dcce`; see `docs/backlog.md` `LEDG-001`, now `DONE`)
 
+> **Partly replaced by ADR-016:** no fee or deposit is collected in the app. Decisions 1
+> (currency on every entry) and 3 (worker paid directly) still hold.
+>
+> **"Never charged" in decision 3 is replaced by ADR-017:** workers pay a commission after
+> finished jobs. There is still no wallet to fill before working.
+
 ## Context
 Zimbabwe's skilled-trades economy settles overwhelmingly in physical USD cash, with EcoCash mobile money and a volatile ZWG as secondary rails — `docs/discovery/business_case.md`'s own "Holding Funds" note already anticipates this ("Funds in Zimbabwe will likely run on a licensed rail... rather than Maritcho holding balances directly"). A comparative review of Thumbtack, Taskrabbit, Airtasker, and Urban Company confirmed all of them assume a card/bank/UPI rail Maritcho's target users mostly don't have; a card-escrow-only ledger would exclude the majority of real transactions in this market. Today's `ledger_entries`/`crew_order_ledger_entries` tables record a currency-agnostic `amount` and assume the platform holds and releases the full transacted sum — workable for a digital/EcoCash-funded booking, but meaningless for a cash-in-hand job, where Maritcho never touches the money at all.
 

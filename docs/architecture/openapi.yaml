@@ -158,7 +158,9 @@ paths:
               properties:
                 trade:
                   type: string
-                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
+                required_check:
+                  $ref: '#/components/schemas/RequiredCheck'
                 suburb:
                   type: string
                 address:
@@ -411,7 +413,8 @@ paths:
               type: object
               properties:
                 trade:
-                  $ref: '#/components/schemas/TradeEnum'
+                  type: string
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
                 suburb:
                   type: string
                 address:
@@ -436,6 +439,8 @@ paths:
                 needed_by:
                   type: string
                   enum: [TODAY, THIS_WEEK, FLEXIBLE]
+                required_check:
+                  $ref: '#/components/schemas/RequiredCheck'
                 pricing_mode:
                   type: string
                   enum: [FIXED, NEGOTIABLE, AFTER_VISIT]
@@ -537,14 +542,12 @@ paths:
     post:
       summary: Book a matched worker
       description: >
-        Buyer picks one of the matched workers, holds a deposit
-        (DEPOSIT_HELD ledger entry), and reveals the exact address to the
-        worker. The chosen worker must be a registered WORKER with a skill
+        Buyer picks one of the matched workers, which reveals the exact
+        address to the worker. No money is taken: they pay each other
+        directly (ADR-016). The chosen worker must be a registered WORKER with a skill
         in this job's trade and not already tied to another active job.
-        `currency` (ADR-002, default USD) is set once here and reused by
-        every later ledger entry for this job. When `currency` is
-        `ECOCASH`, a real collection request is initiated from the buyer
-        before the booking completes — see 503/502 below.
+        `currency` (default USD) is how they agreed to pay, and is reused by
+        every later ledger entry for this job.
       security:
         - bearerAuth: []
       parameters:
@@ -560,14 +563,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [worker_id, deposit_amount]
+              required: [worker_id]
               properties:
                 worker_id:
                   type: string
                   format: uuid
                 deposit_amount:
                   type: number
-                  exclusiveMinimum: 0
+                  deprecated: true
+                  description: Accepted from older apps and ignored (ADR-016).
                 currency:
                   type: string
                   enum: [USD, ECOCASH, ZWG]
@@ -587,10 +591,6 @@ paths:
           description: Job is not MATCHED, or the worker is already committed elsewhere
         '422':
           description: worker_id does not refer to a registered, skilled worker
-        '502':
-          description: currency was ECOCASH and the collection request failed
-        '503':
-          description: currency was ECOCASH and no gateway config exists yet
   /jobs/{job_id}/quote:
     post:
       summary: Assigned worker submits their on-site price
@@ -598,8 +598,7 @@ paths:
         Two-tier quoting (ADR-003): the worker submits a labor amount and a
         materials amount separately; quote_amount is computed server-side as
         their sum (labor + materials), never accepted directly from the
-        client. Commits the remaining balance (quote minus the deposit
-        already held) as a BALANCE_COMMITTED ledger entry and moves the job
+        client. Records the price as a BALANCE_COMMITTED ledger entry and moves the job
         to IN_PROGRESS. Only the job's assigned worker may call this.
       security:
         - bearerAuth: []
@@ -637,14 +636,12 @@ paths:
           description: Job not found
         '409':
           description: Job is not BOOKED
-        '422':
-          description: Quote does not exceed the deposit already held
   /jobs/{job_id}/complete:
     post:
-      summary: Buyer signs off and releases payment
+      summary: Buyer signs the work off
       description: >
         Writes the immutable RecordEntry and a RELEASED ledger entry (the
-        full quote amount). Only the job's buyer may call this.
+        agreed price; no money moves). Only the job's buyer may call this.
       security:
         - bearerAuth: []
       parameters:
@@ -690,8 +687,8 @@ paths:
     post:
       summary: Buyer raises a dispute
       description: >
-        Money freezes: the job moves to DISPUTED and no further ledger
-        release can happen until the worker responds. "Design for the
+        The job moves to DISPUTED and can't be signed off until the worker
+        responds. "Design for the
         worker's worst day" — the worker's standing is frozen, not dropped,
         while the dispute is open (see GET /workers/me/standing).
       security:
@@ -1002,7 +999,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+            enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
             nullable: true
         - name: q
           in: query
@@ -1061,7 +1058,7 @@ paths:
               properties:
                 trade:
                   type: string
-                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
                 proof_url:
                   type: string
                   nullable: true
@@ -1662,6 +1659,72 @@ paths:
                   $ref: '#/components/schemas/WorkerReference'
         '403':
           description: Authenticated user is not a WORKER
+  /workers/me/work-photos:
+    get:
+      summary: List the current worker's evidence-of-work photos
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Up to 10 photos, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkPhoto'
+        '403':
+          description: Authenticated user is not a WORKER
+    post:
+      summary: Show an uploaded photo as evidence of completed work
+      description: >
+        The photo must be the worker's own image upload and under 1 MB. It
+        becomes visible to any signed-in user until it is removed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [photo_url]
+              properties:
+                photo_url:
+                  type: string
+                  description: The /media/{id} path returned by the upload
+      responses:
+        '201':
+          description: Photo added (or already there)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkPhoto'
+        '403':
+          description: Authenticated user is not a WORKER
+        '409':
+          description: The worker already has 10 photos
+        '422':
+          description: Not the worker's own image, 1 MB or larger, or an identity document
+  /workers/me/work-photos/{photo_id}:
+    delete:
+      summary: Remove a photo; the upload becomes private again
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: photo_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Removed
+        '403':
+          description: Authenticated user is not a WORKER
+        '404':
+          description: This worker has no such photo
   /workers/me/vouches:
     post:
       summary: Vouch for another worker
@@ -1719,8 +1782,8 @@ paths:
                   $ref: '#/components/schemas/Suburb'
   /crews/me:
     post:
-      summary: Create the current AGGREGATOR's crew
-      description: One crew per lead (enforced by a unique constraint).
+      summary: Start a crew (any WORKER, or an AGGREGATOR)
+      description: One crew per lead (unique constraint). A lead who is a worker is its first member.
       security:
         - bearerAuth: []
       requestBody:
@@ -1741,11 +1804,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crew'
         '403':
-          description: Authenticated user is not an AGGREGATOR
+          description: Authenticated user is neither a WORKER nor an AGGREGATOR
         '409':
           description: Already has a crew registered
     get:
-      summary: View the current AGGREGATOR's crew and its members
+      summary: View the crew you lead, its members and open invitations
       security:
         - bearerAuth: []
       responses:
@@ -1756,15 +1819,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crew'
         '403':
-          description: Authenticated user is not an AGGREGATOR
+          description: Authenticated user is neither a WORKER nor an AGGREGATOR
         '404':
           description: No crew registered yet
   /crews/me/members:
     post:
-      summary: Add a worker to the current AGGREGATOR's crew
+      summary: Invite a worker to the crew you lead
       description: >
-        The crew lead directly manages their roster — there is no invite/
-        accept sub-workflow.
+        By phone number or id, exactly one of them. They join once they accept
+        (ADR-015) and count for matching only from then.
       security:
         - bearerAuth: []
       requestBody:
@@ -1773,29 +1836,30 @@ paths:
           application/json:
             schema:
               type: object
-              required: [worker_id]
               properties:
                 worker_id:
                   type: string
                   format: uuid
+                phone:
+                  type: string
       responses:
         '201':
-          description: Member added
+          description: Worker invited
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Crew'
         '403':
-          description: Authenticated user is not an AGGREGATOR
+          description: Authenticated user is neither a WORKER nor an AGGREGATOR
         '404':
           description: No crew registered yet
         '409':
-          description: Worker is already a member of this crew
+          description: Worker is already in this crew or invited
         '422':
-          description: worker_id does not refer to a registered worker
+          description: No worker account matches, or not exactly one of phone and worker_id
   /crews/me/members/{worker_id}:
     delete:
-      summary: Remove a worker from the current AGGREGATOR's crew
+      summary: Remove a worker from the crew you lead
       security:
         - bearerAuth: []
       parameters:
@@ -1813,9 +1877,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crew'
         '403':
-          description: Authenticated user is not an AGGREGATOR
+          description: Authenticated user is neither a WORKER nor an AGGREGATOR
         '404':
           description: No crew registered, or worker is not a member
+  /crews/memberships:
+    get:
+      summary: Crews other people lead that you are in or invited to
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Memberships and invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CrewMembership'
+        '403':
+          description: Authenticated user is not a WORKER
+  /crews/memberships/{crew_id}/accept:
+    post:
+      summary: Join a crew you were invited to
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: crew_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Joined
+        '403':
+          description: Authenticated user is not a WORKER
+        '404':
+          description: The invitation was withdrawn
+  /crews/memberships/{crew_id}:
+    delete:
+      summary: Say no to an invitation, or leave a crew
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: crew_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Left
+        '403':
+          description: Authenticated user is not a WORKER
+        '404':
+          description: You are not in this crew
+  /crew-orders/mine:
+    get:
+      summary: Crew orders you placed, newest first
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CrewOrder'
+        '403':
+          description: Authenticated user is not a BUYER
+  /crew-orders/assigned:
+    get:
+      summary: Orders booked with the crew you lead
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Orders, empty when you lead no crew
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CrewOrder'
+        '403':
+          description: Authenticated user is neither a WORKER nor an AGGREGATOR
+  /crew-orders/{order_id}/cancel:
+    post:
+      summary: Withdraw an order before a crew is booked
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Order cancelled, no money moved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewOrder'
+        '403':
+          description: Not your order
+        '404':
+          description: Crew order not found
+        '409':
+          description: A crew is already booked
+  /crew-orders/{order_id}/decline:
+    post:
+      summary: The booked crew's lead turns the work down before pricing it
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Order is MATCHED again
+        '403':
+          description: Not the booked crew's lead
+        '404':
+          description: Crew order not found
+        '409':
+          description: Work has started, or the deposit is not in USD
   /crew-orders/request:
     post:
       summary: Request a crew (Crew Hire)
@@ -1835,7 +2031,7 @@ paths:
               properties:
                 trade:
                   type: string
-                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+                  enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
                 suburb:
                   type: string
                 address:
@@ -1896,7 +2092,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CrewOrder'
+                $ref: '#/components/schemas/CrewOrderDetail'
         '403':
           description: Authenticated user is not a party to this crew order
         '404':
@@ -1939,11 +2135,9 @@ paths:
     post:
       summary: Book a matched crew
       description: >
-        Holds the deposit (DEPOSIT_HELD). The crew becomes unavailable as a
-        whole for other orders until this one completes. `currency`
-        (ADR-002, default USD) is set once here and reused by every later
-        ledger entry. When `currency` is `ECOCASH`, a real collection
-        request is initiated from the buyer before booking completes.
+        The crew becomes unavailable as a whole for other orders until this
+        one completes. No money is taken: the client pays the crew leader
+        directly (ADR-016). `currency` (default USD) is how they agreed to pay.
       security:
         - bearerAuth: []
       parameters:
@@ -1959,14 +2153,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [crew_id, deposit_amount]
+              required: [crew_id]
               properties:
                 crew_id:
                   type: string
                   format: uuid
                 deposit_amount:
                   type: number
-                  exclusiveMinimum: 0
+                  deprecated: true
+                  description: Accepted from older apps and ignored (ADR-016).
                 currency:
                   type: string
                   enum: [USD, ECOCASH, ZWG]
@@ -1986,18 +2181,14 @@ paths:
           description: Order is not MATCHED, or the crew is already committed elsewhere
         '422':
           description: crew_id does not refer to a registered crew
-        '502':
-          description: currency was ECOCASH and the collection request failed
-        '503':
-          description: currency was ECOCASH and no gateway config exists yet
   /crew-orders/{order_id}/quote:
     post:
       summary: Booked crew's lead submits their on-site price
       description: >
         Two-tier quoting (ADR-003): the crew lead submits a labor amount and
         a materials amount separately; quote_amount is computed server-side
-        as their sum, never accepted directly from the client. Commits the
-        remaining balance (BALANCE_COMMITTED) and moves the order to
+        as their sum, never accepted directly from the client. Records
+        the price (BALANCE_COMMITTED) and moves the order to
         IN_PROGRESS. Only the booked crew's lead may call this.
       security:
         - bearerAuth: []
@@ -2039,7 +2230,7 @@ paths:
           description: Quote does not exceed the deposit already held
   /crew-orders/{order_id}/complete:
     post:
-      summary: Buyer signs off and releases payment
+      summary: Buyer signs the work off
       description: >
         Writes a RELEASED ledger entry (the full quote amount) and sets
         `completion_note`. No per-worker RecordEntry is produced for crew
@@ -2106,6 +2297,375 @@ paths:
           description: Authenticated user is not a party to this crew order
         '404':
           description: Crew order not found
+  /crew-orders/{order_id}/report:
+    get:
+      summary: The caller's latest report about the other party, or null
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: about, required: false, schema: {type: string, format: uuid}, description: Which crew leader; the latest one if left out}
+      responses:
+        '200':
+          description: Only whether staff are finished with it is shown, not what they decided
+          content:
+            application/json:
+              schema:
+                allOf: [{$ref: '#/components/schemas/MyReport'}]
+                nullable: true
+        '404':
+          description: Not found, or the caller is not one of its parties
+    post:
+      summary: Report the other party to a crew order (ADR-016)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {$ref: '#/components/schemas/ReportReason'}
+                details: {type: string, nullable: true, description: Required for OTHER.}
+                about: {type: string, format: uuid, nullable: true, description: Which crew leader; the latest one if left out}
+      responses:
+        '201':
+          description: Staff will see it. The reported person is not told.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReport'
+        '404':
+          description: Not found, or the caller is not one of its parties
+        '409':
+          description: Nobody is hired yet, or the caller's earlier report is still open
+        '422':
+          description: The reason doesn't fit the other party's role, or OTHER has no details
+  /jobs/{job_id}/report:
+    get:
+      summary: The caller's latest report about the other party, or null
+      security:
+        - bearerAuth: []
+      parameters:
+        - {$ref: '#/components/parameters/ReviewJobId'}
+      responses:
+        '200':
+          description: Only whether staff are finished with it is shown, not what they decided
+          content:
+            application/json:
+              schema:
+                allOf: [{$ref: '#/components/schemas/MyReport'}]
+                nullable: true
+        '404':
+          description: Not found, or the caller is not one of its parties
+    post:
+      summary: Report the other party to a job (ADR-016)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {$ref: '#/components/parameters/ReviewJobId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {$ref: '#/components/schemas/ReportReason'}
+                details: {type: string, nullable: true, description: Required for OTHER.}
+      responses:
+        '201':
+          description: Staff will see it. The reported person is not told.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReport'
+        '404':
+          description: Not found, or the caller is not one of its parties
+        '409':
+          description: Nobody is hired yet, or the caller's earlier report is still open
+        '422':
+          description: The reason doesn't fit the other party's role, or OTHER has no details
+  /crew-orders/{order_id}/review:
+    post:
+      summary: Review the other party to a completed crew order, as for jobs (ADR-011)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: {type: integer, minimum: 1, maximum: 5}
+                tags:
+                  type: array
+                  items: {$ref: '#/components/schemas/ReviewTag'}
+                comment: {type: string, nullable: true}
+      responses:
+        '200':
+          description: Saved; hidden until both have reviewed or 14 days pass
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '404':
+          description: Not found, or the caller is not one of its parties
+        '409':
+          description: Not completed, already reviewed, or the 14 days are over
+  /crew-orders/{order_id}/reviews:
+    get:
+      summary: Both sides' reviews of a crew order, as one party sees them
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Own review, the other side's once visible, and window status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobReviews'
+        '404':
+          description: Not found, or the caller is not one of its parties
+  /ops/reports:
+    get:
+      summary: Reports about people (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: subject_id
+          in: query
+          required: false
+          description: Every report about this person, newest first. Without it, open reports, oldest first.
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Reports with both people's phone numbers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/StaffReport'}
+        '403':
+          description: Not a staff account
+  /ops/reports/{report_id}/close:
+    post:
+      summary: Record what staff found; freezes nobody (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: report_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome, note]
+              properties:
+                outcome: {type: string, enum: [UPHELD, DISMISSED]}
+                note: {type: string, minLength: 3, maxLength: 500}
+      responses:
+        '204':
+          description: Closed
+        '403':
+          description: Not a staff account
+        '404':
+          description: Report not found
+        '409':
+          description: Already closed
+  /billing/me:
+    get:
+      summary: What the caller owes, their Premium, and where to pay (ADR-017)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Nothing is charged while is_live is false
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyBilling'}
+  /billing/commission:
+    get:
+      summary: The caller's charges and payments, newest first, without staff notes
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CommissionEntry'}
+  /billing/spending:
+    get:
+      summary: Jobs the caller had finished in a month, with agreed prices (Premium)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: query, name: month, required: true, schema: {type: string, pattern: '^20\d{2}-(0[1-9]|1[0-2])$'}}
+      responses:
+        '200':
+          description: Finished jobs, oldest first, by Zimbabwean month
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/SpendingLine'}
+        '403':
+          description: Not an employer, or no Premium
+  /ops/billing:
+    get:
+      summary: Totals, the rates, and who owes, most first (OPS)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Overview
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BillingOverview'}
+        '403':
+          description: Not a staff account
+  /ops/billing/settings:
+    get:
+      summary: The current rates and number to pay (OPS)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BillingSettings'}
+        '403':
+          description: Not a staff account
+    put:
+      summary: Change the rates; saving a number for the first time starts charging (OPS)
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BillingSettings'}
+      responses:
+        '200':
+          description: Saved. Work already hired keeps its rate.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BillingSettings'}
+        '403':
+          description: Not a staff account
+        '422':
+          description: A value out of range, or the number was removed after charging began
+  /ops/billing/people/{person_id}:
+    get:
+      summary: What one person owes and has paid (OPS)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: person_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Commission entries with staff notes, and Premium periods
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PersonBilling'}
+        '403':
+          description: Not a staff account
+  /ops/billing/people/{person_id}/commission:
+    post:
+      summary: Record a payment, take some off, or add some back (OPS)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: person_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, amount, note]
+              properties:
+                kind: {type: string, enum: [PAYMENT, WAIVER, CORRECTION]}
+                amount: {type: number, minimum: 0.01}
+                note: {type: string, minLength: 3, maxLength: 200, description: The payment reference, or why}
+      responses:
+        '204':
+          description: Recorded
+        '403':
+          description: Not a staff account
+        '404':
+          description: Person not found
+        '409':
+          description: This payment reference is already recorded
+        '422':
+          description: The person is not a worker or crew leader, or a value is invalid
+  /ops/billing/people/{person_id}/premium:
+    post:
+      summary: Switch Premium on, or add months to the end (OPS)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: person_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [months, reference]
+              properties:
+                months: {type: integer, minimum: 1, maximum: 12}
+                reference: {type: string, minLength: 3, maxLength: 200}
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PremiumPeriod'}
+        '403':
+          description: Not a staff account
+        '404':
+          description: Person not found
+        '409':
+          description: This payment reference is already recorded
+        '422':
+          description: The person is not an employer, or a value is invalid
+  /ops/billing/premium/{period_id}/cancel:
+    post:
+      summary: Cancel a Premium period (OPS)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {in: path, name: period_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204':
+          description: Cancelled
+        '403':
+          description: Not a staff account
+        '409':
+          description: Already cancelled or not found
+  /ops/crew-orders:
+    get:
+      summary: Every crew order with both people to phone, newest first
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Crew orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffCrewOrder'
+        '403':
+          description: Authenticated user is not OPS
   /admin/payment-gateways/ecocash:
     get:
       summary: View the EcoCash gateway configuration
@@ -2192,6 +2752,230 @@ paths:
           description: Callback logged
         '401':
           description: Missing or incorrect Authorization header
+  /ops/analytics:
+    get:
+      summary: Sign-ups, jobs and who is getting work (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+            default: 30
+      responses:
+        '200':
+          description: Numbers for the period ending today
+        '403':
+          description: Not a staff account
+  /ops/users:
+    get:
+      summary: Search and list accounts, newest first (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [HIRING, WORKING, STAFF]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ACTIVE, FROZEN]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            maximum: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The total and one page of accounts
+        '403':
+          description: Not a staff account
+  /ops/users/{user_id}:
+    get:
+      summary: One account with its jobs and history (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The account
+        '403':
+          description: Not a staff account
+        '404':
+          description: User not found
+  /ops/users/{user_id}/freeze:
+    post:
+      summary: Freeze an account (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '200':
+          description: The updated account
+        '403':
+          description: Caller is not staff, or the account is a staff account
+        '404':
+          description: User not found
+        '409':
+          description: Already in that state
+  /ops/users/{user_id}/unfreeze:
+    post:
+      summary: Unfreeze an account (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '200':
+          description: The updated account
+        '403':
+          description: Caller is not staff, or the account is a staff account
+        '404':
+          description: User not found
+        '409':
+          description: Already in that state
+  /ops/disputes:
+    get:
+      summary: Disputes the worker hasn't answered, oldest first (OPS)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Open disputes with both people's phone numbers
+        '403':
+          description: Not a staff account
+  /ops/disputes/{dispute_id}/close:
+    post:
+      summary: Close a dispute for a return visit; moves no money (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dispute_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+      responses:
+        '204':
+          description: Closed; the job is IN_PROGRESS again
+        '403':
+          description: Not a staff account
+        '409':
+          description: Already closed
+  /ops/jobs/{job_id}/close:
+    post:
+      summary: End a job under way that can't be finished; charges no commission (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: {type: string, minLength: 3, maxLength: 500}
+      responses:
+        '204':
+          description: Ended; it is CANCELLED and the worker or crew is free
+        '403':
+          description: Not a staff account
+        '409':
+          description: Not under way
+  /ops/crew-orders/{order_id}/close:
+    post:
+      summary: End a crew order under way that can't be finished; charges no commission (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: {type: string, minLength: 3, maxLength: 500}
+      responses:
+        '204':
+          description: Ended; it is CANCELLED and the worker or crew is free
+        '403':
+          description: Not a staff account
+        '409':
+          description: Not under way
 components:
   securitySchemes:
     bearerAuth:
@@ -2233,6 +3017,101 @@ components:
         type: string
         format: uuid
   schemas:
+    RequiredCheck:
+      type: string
+      enum: [ID, POLICE]
+      nullable: true
+      description: Only workers with this check may take the job. Setting it needs Premium (ADR-017).
+    CommissionPercent:
+      type: number
+      nullable: true
+      description: Maritcho's commission, fixed at hire (ADR-017). Null means no charge.
+    BillingSettings:
+      type: object
+      required: [commission_percent, owing_limit, premium_price]
+      properties:
+        commission_percent: {type: number, minimum: 0, maximum: 50}
+        owing_limit: {type: number, minimum: 1}
+        premium_price: {type: number, minimum: 0.01}
+        pay_to_phone: {type: string, nullable: true, pattern: '^\+263\d{9}$'}
+        pay_to_name: {type: string, nullable: true}
+    MyBilling:
+      allOf:
+        - $ref: '#/components/schemas/BillingSettings'
+        - type: object
+          properties:
+            is_live: {type: boolean}
+            owed: {type: number}
+            is_blocked: {type: boolean, description: Owes too much to take new work}
+            premium_until: {type: string, format: date-time, nullable: true}
+    CommissionEntry:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [CHARGE, PAYMENT, WAIVER, CORRECTION]}
+        amount: {type: number, description: Adds to what the worker owes; payments are negative}
+        created_at: {type: string, format: date-time}
+        job_id: {type: string, format: uuid, nullable: true}
+        crew_order_id: {type: string, format: uuid, nullable: true}
+        price: {type: number, nullable: true}
+        percent: {type: number, nullable: true}
+    PremiumPeriod:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time}
+        ends_at: {type: string, format: date-time}
+        amount: {type: number}
+        reference: {type: string}
+        created_at: {type: string, format: date-time}
+        cancelled_at: {type: string, format: date-time, nullable: true}
+    PersonBilling:
+      type: object
+      properties:
+        owed: {type: number}
+        is_blocked: {type: boolean}
+        premium_until: {type: string, format: date-time, nullable: true}
+        entries:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/CommissionEntry'
+              - type: object
+                properties:
+                  note: {type: string, nullable: true}
+        premium:
+          type: array
+          items: {$ref: '#/components/schemas/PremiumPeriod'}
+    BillingOverview:
+      type: object
+      properties:
+        settings: {$ref: '#/components/schemas/BillingSettings'}
+        owed_total: {type: number}
+        commission_paid: {type: number, description: Last 30 days}
+        premium_paid: {type: number, description: Last 30 days}
+        premium_people: {type: integer}
+        owing:
+          type: array
+          items:
+            type: object
+            properties:
+              person_id: {type: string, format: uuid}
+              name: {type: string, nullable: true}
+              phone: {type: string}
+              owed: {type: number}
+              is_blocked: {type: boolean}
+    SpendingLine:
+      type: object
+      properties:
+        finished_at: {type: string, format: date-time}
+        trade: {type: string}
+        suburb: {type: string}
+        worker_name: {type: string, nullable: true}
+        is_crew: {type: boolean}
+        labor_amount: {type: number}
+        materials_amount: {type: number}
+        total_amount: {type: number}
+        currency: {type: string, enum: [USD, ECOCASH, ZWG]}
     Job:
       type: object
       properties:
@@ -2251,7 +3130,7 @@ components:
           enum: [REQUESTED, MATCHED, BOOKED, IN_PROGRESS, DISPUTED, COMPLETED, CANCELLED]
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         address:
@@ -2299,6 +3178,10 @@ components:
           type: number
           nullable: true
           description: Computed server-side as labor_amount + materials_amount.
+        required_check:
+          $ref: '#/components/schemas/RequiredCheck'
+        commission_percent:
+          $ref: '#/components/schemas/CommissionPercent'
         created_at:
           type: string
           format: date-time
@@ -2533,7 +3416,7 @@ components:
           format: date-time
         job_trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         job_suburb:
           type: string
         job_status:
@@ -2550,7 +3433,7 @@ components:
           format: uuid
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         needed_by:
@@ -2577,7 +3460,7 @@ components:
           format: uuid
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         budget_amount:
@@ -2595,6 +3478,9 @@ components:
           enum: [SAME_SUBURB, NEARBY, MODERATE, FAR]
         distance_km:
           type: number
+        is_premium:
+          type: boolean
+          description: The employer has Premium; listed first when browsing (ADR-017).
     Skill:
       type: object
       properties:
@@ -2606,7 +3492,7 @@ components:
           format: uuid
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         grade:
           type: string
           nullable: true
@@ -2656,11 +3542,53 @@ components:
     ReviewDirection:
       type: string
       enum: [BUYER_TO_WORKER, WORKER_TO_BUYER]
+    ReportReason:
+      type: string
+      description: >
+        About a worker: DIDNT_COME, TOOK_MONEY, CHANGED_PRICE, UNSAFE, OTHER.
+        About a client: DIDNT_PAY, PAID_LESS, NOT_THERE, UNSAFE, OTHER.
+      enum: [DIDNT_COME, TOOK_MONEY, CHANGED_PRICE, DIDNT_PAY, PAID_LESS, NOT_THERE, UNSAFE, OTHER]
+    MyReport:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        reason: {$ref: '#/components/schemas/ReportReason'}
+        details: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        is_closed: {type: boolean}
+    ReportPerson:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, nullable: true}
+        phone: {type: string}
+    StaffReport:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        job_id: {type: string, format: uuid, nullable: true}
+        crew_order_id: {type: string, format: uuid, nullable: true}
+        reason: {$ref: '#/components/schemas/ReportReason'}
+        details: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        closed_at: {type: string, format: date-time, nullable: true}
+        outcome: {type: string, enum: [UPHELD, DISMISSED], nullable: true}
+        staff_note: {type: string, nullable: true}
+        trade: {type: string}
+        suburb: {type: string}
+        quote_amount: {type: number, nullable: true}
+        currency: {type: string, nullable: true}
+        reporter: {$ref: '#/components/schemas/ReportPerson'}
+        subject: {$ref: '#/components/schemas/ReportPerson'}
+        is_subject_worker: {type: boolean}
+        is_subject_frozen: {type: boolean}
+        upheld_before: {type: integer, description: Earlier reports about this person found true.}
     Review:
       type: object
       properties:
         id: {type: string, format: uuid}
-        job_id: {type: string, format: uuid}
+        job_id: {type: string, format: uuid, nullable: true}
+        crew_order_id: {type: string, format: uuid, nullable: true}
         direction: {$ref: '#/components/schemas/ReviewDirection'}
         rating: {type: integer, minimum: 1, maximum: 5}
         tags:
@@ -2683,7 +3611,8 @@ components:
     JobReviews:
       type: object
       properties:
-        job_id: {type: string, format: uuid}
+        job_id: {type: string, format: uuid, nullable: true}
+        crew_order_id: {type: string, format: uuid, nullable: true}
         my_direction: {$ref: '#/components/schemas/ReviewDirection'}
         window_closes_at: {type: string, format: date-time, nullable: true}
         can_review: {type: boolean}
@@ -2737,7 +3666,8 @@ components:
       type: object
       properties:
         review_id: {type: string, format: uuid}
-        job_id: {type: string, format: uuid}
+        job_id: {type: string, format: uuid, nullable: true}
+        crew_order_id: {type: string, format: uuid, nullable: true}
         direction: {$ref: '#/components/schemas/ReviewDirection'}
         rating: {type: integer}
         comment: {type: string, nullable: true}
@@ -2847,6 +3777,17 @@ components:
         created_at:
           type: string
           format: date-time
+    WorkPhoto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        photo_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
     WorkerVouch:
       type: object
       properties:
@@ -2890,6 +3831,106 @@ components:
           items:
             type: string
             format: uuid
+        members:
+          type: array
+          description: Accepted members and open invitations; member_ids has accepted ones only.
+          items:
+            type: object
+            properties:
+              worker_id:
+                type: string
+                format: uuid
+              display_name:
+                type: string
+                nullable: true
+              is_accepted:
+                type: boolean
+    CrewMembership:
+      type: object
+      properties:
+        crew_id:
+          type: string
+        crew_name:
+          type: string
+          nullable: true
+        lead_name:
+          type: string
+          nullable: true
+        is_accepted:
+          type: boolean
+    CrewOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/CrewOrder'
+        - type: object
+          description: The contact is the other side, shown only while a crew is booked.
+          properties:
+            crew_name:
+              type: string
+              nullable: true
+            contact_name:
+              type: string
+              nullable: true
+            contact_phone:
+              type: string
+              nullable: true
+            was_declined:
+              type: boolean
+            declined_crews:
+              type: array
+              description: Crews that were booked and turned it down. Empty for the crew leader.
+              items:
+                type: object
+                properties:
+                  lead_id: {type: string, format: uuid}
+                  crew_name: {type: string, nullable: true}
+                  lead_name: {type: string, nullable: true}
+    StaffCrewOrder:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        trade:
+          type: string
+        suburb:
+          type: string
+        workers_needed:
+          type: integer
+        quote_amount:
+          type: number
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          nullable: true
+        crew_name:
+          type: string
+          nullable: true
+        buyer_id:
+          type: string
+        buyer_name:
+          type: string
+          nullable: true
+        buyer_phone:
+          type: string
+        lead_name:
+          type: string
+          nullable: true
+        lead_phone:
+          type: string
+          nullable: true
+        declined_crews:
+          type: array
+          items:
+            type: object
+            properties:
+              lead_id: {type: string, format: uuid}
+              crew_name: {type: string, nullable: true}
+              lead_name: {type: string, nullable: true}
+              lead_phone: {type: string}
     CrewOrder:
       type: object
       properties:
@@ -2908,7 +3949,7 @@ components:
           enum: [REQUESTED, MATCHED, BOOKED, IN_PROGRESS, COMPLETED, CANCELLED]
         trade:
           type: string
-          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR]
+          enum: [PLUMBING, ELECTRICAL, SOLAR, WELDING, BUILDING, APPLIANCE_REPAIR, GARDENING, CARPENTRY, PAINTING, TILING, ROOFING, GENERAL_MAINTENANCE, FARM_WORK, TRENCHING, HOUSE_HELP, LAUNDRY, DOG_WALKING, MECHANIC, PANEL_BEATING, CAR_WASH]
         suburb:
           type: string
         address:
@@ -2954,6 +3995,8 @@ components:
         completion_note:
           type: string
           nullable: true
+        commission_percent:
+          $ref: '#/components/schemas/CommissionPercent'
         created_at:
           type: string
           format: date-time

@@ -18,7 +18,7 @@ async def _create_booked_job(client, buyer, worker_factory):
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(worker.id), "deposit_amount": "50.00"},
+        json={"worker_id": str(worker.id)},
         headers=auth_headers(buyer),
     )
     return job, worker
@@ -186,7 +186,7 @@ async def test_losing_bidder_loses_job_and_chat_access_once_booked(
     await client.get(f"/jobs/{job['id']}/matches", headers=auth_headers(buyer))
     book_response = await client.post(
         f"/jobs/{job['id']}/book",
-        json={"worker_id": str(winning_worker.id), "deposit_amount": "50.00"},
+        json={"worker_id": str(winning_worker.id)},
         headers=auth_headers(buyer),
     )
     assert book_response.status_code == 200

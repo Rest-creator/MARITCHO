@@ -13,6 +13,7 @@ from app.apps.workers.domain.entities import (
     WorkerReference,
     WorkerVetting,
     WorkerVouch,
+    WorkerWorkPhoto,
 )
 from app.shared_kernel.enums import GradeEnum, TradeEnum, VerificationStatusEnum
 
@@ -118,6 +119,9 @@ class MediaOwnershipRepository(ABC):
     @abstractmethod
     async def is_owned_image(self, media_id: uuid.UUID, owner_id: uuid.UUID) -> bool: ...
 
+    @abstractmethod
+    async def size_bytes(self, media_id: uuid.UUID) -> int | None: ...
+
 
 class WorkerReferenceRepository(ABC):
     @abstractmethod
@@ -131,6 +135,26 @@ class WorkerReferenceRepository(ABC):
 
     @abstractmethod
     async def count_by_worker(self, worker_id: uuid.UUID) -> int: ...
+
+
+class WorkerWorkPhotoRepository(ABC):
+    @abstractmethod
+    async def lock_worker(self, worker_id: uuid.UUID) -> None:
+        """Serializes one worker's additions until commit, so parallel
+        uploads can't both pass the photo limit."""
+
+    @abstractmethod
+    async def list_by_worker(self, worker_id: uuid.UUID) -> Sequence[WorkerWorkPhoto]: ...
+
+    @abstractmethod
+    async def add(
+        self, *, worker_id: uuid.UUID, media_id: uuid.UUID, created_at: datetime
+    ) -> WorkerWorkPhoto:
+        """Flushes. Does not commit."""
+
+    @abstractmethod
+    async def delete(self, photo_id: uuid.UUID, worker_id: uuid.UUID) -> bool:
+        """False when this worker has no such photo. Does not commit."""
 
 
 class WorkerVouchRepository(ABC):

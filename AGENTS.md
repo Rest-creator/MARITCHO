@@ -2,6 +2,13 @@
 
 This file contains the checkpoint rules aligned with our SDLC implementation.
 
+## Start Here
+- `docs/index.md` lists every document and decision by topic. `docs/GLOSSARY.md` gives the one word to use for each idea.
+- Update the page you proved wrong in the same change. "Keeping it true" in `docs/index.md` says how.
+- Project skills are in `.claude/skills/`: `check-maritcho` before calling work done, `diagnosing-bugs` when something is broken, `blast-radius` before merging changes to money, bookings, accounts or the API. Other agents can read them as plain documents.
+- Never push to `main` without being asked. Work on a branch.
+- Use cases that save a job read it with `get_for_update`, so two requests can't both act on the old status.
+
 ## Phase 1: Discovery Checkpoint
 - [x] Verify that the active directory contains `/docs/discovery/vision_document.md`.
 - [x] Read and parse the target functional boundaries specified in the `/docs/discovery/business_case.md`.

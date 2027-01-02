@@ -12,6 +12,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 
 
@@ -33,6 +34,13 @@ class DisputeStatusEnum(str, enum.Enum):
 # A worker already tied to one of these job states is not available for a new match.
 JOB_BUSY_STATUSES = (
     JobStatusEnum.MATCHED,
+    JobStatusEnum.BOOKED,
+    JobStatusEnum.IN_PROGRESS,
+    JobStatusEnum.DISPUTED,
+)
+
+# Someone is hired and the client hasn't signed off yet.
+JOB_UNDER_WAY_STATUSES = (
     JobStatusEnum.BOOKED,
     JobStatusEnum.IN_PROGRESS,
     JobStatusEnum.DISPUTED,
@@ -62,6 +70,10 @@ class Job:
     updated_at: datetime | None = None
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    # Only workers with this check may take it (Premium).
+    required_check: WorkerCheckEnum | None = None
+    # Maritcho's commission, fixed when the worker is hired; None means no charge.
+    commission_percent: Decimal | None = None
 
 
 @dataclass
@@ -103,6 +115,26 @@ class Dispute:
     after_photo_url: str | None = None
     created_at: datetime | None = None
     responded_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class OpenDispute:
+    """A dispute waiting in the staff queue, with both people to phone (ADR-014)."""
+
+    id: uuid.UUID
+    job_id: uuid.UUID
+    trade: TradeEnum
+    suburb: str
+    reason: str
+    created_at: datetime | None
+    quote_amount: Decimal | None
+    currency: CurrencyEnum | None
+    client_id: uuid.UUID
+    client_name: str | None
+    client_phone: str
+    worker_id: uuid.UUID
+    worker_name: str | None
+    worker_phone: str
 
 
 @dataclass
@@ -163,6 +195,7 @@ class OpenJobCandidate:
     needed_by: NeededByEnum = NeededByEnum.FLEXIBLE
     similarity_score: float | None = None
     pricing_mode: PricingModeEnum = PricingModeEnum.NEGOTIABLE
+    is_premium: bool = False
 
 
 @dataclass

@@ -80,16 +80,17 @@ the list against the running backend's `/openapi.json`, so drift fails CI.
 The mobile app signs in through the same `POST /api/session` with `X-Maricho-Client: mobile`
 and gets `{ user, access_token }` back instead of a cookie.
 
-| Path                 | What lives there                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `src/app/`           | Routes only — thin pages that hand params to feature screens                              |
-| `src/app/api/`       | BFF: `[...path]` proxy, `session` (+ `/code`), `media` upload                             |
-| `src/server/`        | BFF internals: `backend-routes.ts` (the FastAPI contract), auth, sign-in-code rules       |
-| `src/core/api/`      | `http.ts` fetch wrapper, `schemas.ts` zod contracts, `endpoints.ts`                       |
-| `src/core/query/`    | Query client, keys, offline persistence and mutation replay                               |
-| `src/core/session/`  | Session context and the on-device profile (name, radius, availability)                    |
-| `src/components/ui/` | Design-system components; styles in `src/styles/` (tokens → components)                   |
-| `src/features/*`     | Screens and their hooks: `accounts`, `employer`, `jobs`, `worker`, `workers`, `messaging` |
+| Path                 | What lives there                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `src/app/`           | Routes only, grouped as `(public)`, `(customer)` and `(staff)` (ADR-015)             |
+| `src/app/api/`       | BFF: `[...path]` proxy, `session` (+ `/code`), `media` upload                        |
+| `src/server/`        | BFF internals: `backend-routes.ts` (the FastAPI contract), `proxy-policy.ts`, auth   |
+| `src/core/api/`      | `http.ts` fetch wrapper; `schemas/` and `endpoints/`, one file per backend app       |
+| `src/core/query/`    | Query client, keys, offline persistence and mutation replay                          |
+| `src/core/session/`  | Session context and the on-device profile (name, radius, availability)               |
+| `src/components/ui/` | Design-system components; styles in `src/styles/` (tokens → components)              |
+| `src/features/*`     | Customer screens and their hooks: `jobs`, `crews`, `accounts`, `messaging`, …        |
+| `src/features/admin` | The staff side, a folder per screen. Never imports customer features, or the reverse |
 
 ### Offline-first
 

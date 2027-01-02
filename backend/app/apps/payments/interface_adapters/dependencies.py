@@ -18,9 +18,6 @@ from app.core.unit_of_work import SqlAlchemyUnitOfWork, get_unit_of_work
 def get_payment_gateway_config_repository(
     db: AsyncSession = Depends(get_db_session),
 ) -> SqlAlchemyPaymentGatewayConfigRepository:
-    """Also implements the shared_kernel.ports.PaymentCollectionPort
-    dependency chain (via EcoCashGateway below) — other apps' factories
-    build an EcoCashGateway the same way (see apps/jobs, apps/crews)."""
     return SqlAlchemyPaymentGatewayConfigRepository(db)
 
 

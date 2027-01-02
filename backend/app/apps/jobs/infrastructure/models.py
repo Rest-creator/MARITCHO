@@ -27,6 +27,7 @@ from app.shared_kernel.enums import (
     NeededByEnum,
     PricingModeEnum,
     TradeEnum,
+    WorkerCheckEnum,
 )
 
 ischema_names["vector"] = Vector
@@ -65,6 +66,18 @@ class JobModel(Base):
     needed_by: Mapped[NeededByEnum] = mapped_column(
         Enum(NeededByEnum), nullable=False, default=NeededByEnum.FLEXIBLE
     )
+    # Only workers with this check may take it (Premium, ADR-017).
+    required_check: Mapped[WorkerCheckEnum | None] = mapped_column(
+        Enum(WorkerCheckEnum, native_enum=False, length=20)
+    )
+    # Fixed at booking, so a later change of rate never touches agreed work.
+    commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # Ended by staff before sign-off (ADR-014).
+    closed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id")
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    staff_note: Mapped[str | None] = mapped_column(String(500))
     # Set once at booking (ADR-002); nullable until then. Every ledger entry
     # written afterward (BALANCE_COMMITTED, RELEASED) reuses this value.
     currency: Mapped[CurrencyEnum | None] = mapped_column(Enum(CurrencyEnum))
@@ -134,6 +147,12 @@ class DisputeModel(Base):
         DateTime(timezone=True), default=datetime.utcnow
     )
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when staff settle it by phone (ADR-014); the note is for staff only.
+    closed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id")
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    staff_note: Mapped[str | None] = mapped_column(String(500))
 
 
 class RecordEntryModel(Base):

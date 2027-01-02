@@ -9,17 +9,20 @@ from app.apps.suburbs.infrastructure.repositories import SqlAlchemySuburbReposit
 from app.apps.suburbs.interface_adapters.dependencies import get_suburb_repository
 from app.apps.workers.domain.services import (
     AddReferenceUseCase,
+    AddWorkPhotoUseCase,
     GetStandingUseCase,
     GetVettingViewUseCase,
     GetWorkerPublicProfileUseCase,
     ListMyReferencesUseCase,
     ListMyServiceAreasUseCase,
     ListMySkillsUseCase,
+    ListMyWorkPhotosUseCase,
     ListNearbyWorkersUseCase,
     ListPendingVettingUseCase,
     RecomputeGradeUseCase,
     RegisterServiceAreaUseCase,
     RegisterSkillUseCase,
+    RemoveWorkPhotoUseCase,
     ReviewIdDocumentUseCase,
     ReviewPoliceClearanceUseCase,
     SubmitIdPhotoUseCase,
@@ -35,6 +38,7 @@ from app.apps.workers.infrastructure.repositories import (
     SqlAlchemyWorkerReferenceRepository,
     SqlAlchemyWorkerVettingRepository,
     SqlAlchemyWorkerVouchRepository,
+    SqlAlchemyWorkerWorkPhotoRepository,
 )
 from app.core.database import get_db_session
 from app.core.security import SECRET_KEY
@@ -210,6 +214,34 @@ def get_list_my_references_use_case(
     references: SqlAlchemyWorkerReferenceRepository = Depends(get_worker_reference_repository),
 ) -> ListMyReferencesUseCase:
     return ListMyReferencesUseCase(references)
+
+
+def get_work_photo_repository(
+    db: AsyncSession = Depends(get_db_session),
+) -> SqlAlchemyWorkerWorkPhotoRepository:
+    return SqlAlchemyWorkerWorkPhotoRepository(db)
+
+
+def get_add_work_photo_use_case(
+    photos: SqlAlchemyWorkerWorkPhotoRepository = Depends(get_work_photo_repository),
+    media: SqlAlchemyMediaOwnershipRepository = Depends(get_media_ownership_repository),
+    vetting: SqlAlchemyWorkerVettingRepository = Depends(get_worker_vetting_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> AddWorkPhotoUseCase:
+    return AddWorkPhotoUseCase(photos, media, vetting, uow)
+
+
+def get_list_my_work_photos_use_case(
+    photos: SqlAlchemyWorkerWorkPhotoRepository = Depends(get_work_photo_repository),
+) -> ListMyWorkPhotosUseCase:
+    return ListMyWorkPhotosUseCase(photos)
+
+
+def get_remove_work_photo_use_case(
+    photos: SqlAlchemyWorkerWorkPhotoRepository = Depends(get_work_photo_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> RemoveWorkPhotoUseCase:
+    return RemoveWorkPhotoUseCase(photos, uow)
 
 
 def get_vouch_for_worker_use_case(

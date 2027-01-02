@@ -6,9 +6,11 @@ import { Screen } from "@/components/ui/Screen";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { formatMoney, formatShortDate } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
+import { CommissionNote } from "@/features/billing/CommissionNote";
 import { useAssignedJobs } from "@/features/jobs/hooks";
 import { splitTiming } from "@/features/jobs/job-helpers";
-import { JobReviewCard } from "@/features/reviews/JobReviewCard";
+import { ReportButton } from "@/features/reports/ReportButton";
+import { WorkReviewCard } from "@/features/reviews/WorkReviewCard";
 
 type Props = { jobId: string };
 
@@ -26,7 +28,7 @@ export function FinishedJobScreen({ jobId }: Props) {
     );
   }
 
-  if (!job || job.status !== "COMPLETED") {
+  if (!job || (job.status !== "COMPLETED" && job.status !== "CANCELLED")) {
     return (
       <Screen glow="worker">
         <div className="topbar">
@@ -52,18 +54,30 @@ export function FinishedJobScreen({ jobId }: Props) {
         <div className="topbar__text">
           <h1 className="title">{title}</h1>
           <div className="meta">
-            {job.suburb} · signed off {formatShortDate(job.updated_at)}
+            {job.suburb} · {job.status === "CANCELLED" ? "ended by Maritcho" : "signed off"}{" "}
+            {formatShortDate(job.updated_at)}
           </div>
         </div>
       </div>
 
-      <section className="card card--emerald row" style={{ gap: 10, alignItems: "center" }}>
-        <Icon name="shieldCheck" size={18} />
-        <span className="grow">Signed off through Maritcho</span>
-        <strong>{formatMoney(job.quote_amount)}</strong>
-      </section>
+      {job.status === "CANCELLED" ? (
+        <p className="banner banner--quiet">
+          Maritcho ended this job before it was signed off. You owe no commission on it.
+        </p>
+      ) : (
+        <>
+          <section className="card card--emerald row" style={{ gap: 10, alignItems: "center" }}>
+            <Icon name="shieldCheck" size={18} />
+            <span className="grow">Signed off through Maritcho</span>
+            <strong>{formatMoney(job.quote_amount)}</strong>
+          </section>
 
-      <JobReviewCard jobId={jobId} otherName="the client" />
+          <CommissionNote percent={job.commission_percent} price={job.quote_amount} />
+
+          <WorkReviewCard work={{ jobId }} otherName="the client" />
+        </>
+      )}
+      <ReportButton work={{ jobId }} about="client" otherName="the client" />
     </Screen>
   );
 }

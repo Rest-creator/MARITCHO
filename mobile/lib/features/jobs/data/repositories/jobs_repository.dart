@@ -50,6 +50,13 @@ class JobsRepository {
     );
   }
 
+  Future<Result<Job, Failure>> getJob(String jobId) {
+    return _call(() async {
+      final response = await _dio.get<Map<String, dynamic>>('/jobs/$jobId');
+      return Job.fromJson(response.data!);
+    });
+  }
+
   Future<Result<List<MatchCandidate>, Failure>> getMatches(String jobId) {
     return _cachedList(
       cacheKey: 'jobs.matches.$jobId',
@@ -61,17 +68,12 @@ class JobsRepository {
   Future<Result<Job, Failure>> bookJob({
     required String jobId,
     required String workerId,
-    required double depositAmount,
     String currency = 'USD',
   }) {
     return _call(() async {
       final response = await _dio.post<Map<String, dynamic>>(
         '/jobs/$jobId/book',
-        data: {
-          'worker_id': workerId,
-          'deposit_amount': depositAmount,
-          'currency': currency,
-        },
+        data: {'worker_id': workerId, 'currency': currency},
       );
       return Job.fromJson(response.data!);
     });

@@ -8,7 +8,6 @@ import {
   completedSteps,
   composeReview,
   counterOfferChips,
-  depositFor,
   employerJobHref,
   finishedJobs,
   isOpenStatus,
@@ -143,15 +142,6 @@ describe("candidates", () => {
     expect(candidatePrice(candidate({ quoted_amount: 25 }), { budget_amount: 30 })).toBe(25);
     expect(candidatePrice(candidate({}), { budget_amount: 30 })).toBe(30);
     expect(candidatePrice(candidate({}), { budget_amount: null })).toBeNull();
-  });
-});
-
-describe("depositFor", () => {
-  it("holds 30% so the on-site quote can exceed it", () => {
-    expect(depositFor(30)).toBe(9);
-    expect(depositFor(2)).toBe(1);
-    expect(depositFor(null)).toBe(5);
-    expect(depositFor(100)).toBeLessThan(100);
   });
 });
 
