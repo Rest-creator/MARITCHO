@@ -2,6 +2,11 @@ import json
 import logging
 import sys
 
+import pytest
+from fastapi import FastAPI
+from opentelemetry import trace
+
+from app.core import telemetry
 from app.core.telemetry import JSONLogFormatter, TraceIDFilter
 
 
@@ -44,3 +49,28 @@ def test_formatter_includes_exception_when_present():
 
     assert payload["level"] == "ERROR"
     assert "ValueError: boom" in payload["exception"]
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "expected"),
+    [(None, []), ("", []), ("http://collector:4317", ["http://collector:4317"])],
+)
+def test_traces_are_sent_only_to_a_named_collector(monkeypatch, endpoint, expected):
+    used: list[str] = []
+
+    class Exporter:
+        def __init__(self, endpoint: str, insecure: bool) -> None:
+            used.append(endpoint)
+
+        def shutdown(self) -> None: ...
+
+    monkeypatch.setattr(telemetry, "OTLPSpanExporter", Exporter)
+    monkeypatch.setattr(trace, "set_tracer_provider", lambda provider: None)
+    if endpoint is None:
+        monkeypatch.delenv("OTEL_EXPORTER_OTLP_ENDPOINT", raising=False)
+    else:
+        monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint)
+
+    telemetry.setup_telemetry(FastAPI(), "test")
+
+    assert used == expected
