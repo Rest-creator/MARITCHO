@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-MARICHO_VPS="${MARICHO_VPS:-restk-vps}"
+MARICHO_VPS="${MARICHO_VPS:-rest-vps}"
 MARICHO_DOMAIN="${MARICHO_DOMAIN:-maricho.restk.tech}"
 MARICHO_WS_URL="${MARICHO_WS_URL:-wss://maricho.restk.tech}"
 MARICHO_REMOTE_DIR="${MARICHO_REMOTE_DIR:-apps/maricho}"
@@ -13,6 +13,25 @@ MARICHO_IMAGE_TAG="${MARICHO_IMAGE_TAG:-$(git -C "$ROOT_DIR" rev-parse --short=1
 MARICHO_PUBLIC_URL="${MARICHO_PUBLIC_URL:-https://$MARICHO_DOMAIN}"
 
 SSH_OPTS=(-o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 -o TCPKeepAlive=yes)
+
+# Stop unless the SSH target is the server the public address points to. After
+# the move to a new server this script still aimed at the old one: a deploy
+# there would have "worked" while the live site stayed on the old version.
+ipv4_of() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u || true; }
+
+if [ "${MARICHO_SKIP_SERVER_CHECK:-}" != 1 ]; then
+    ssh_host="$(ssh -G "$MARICHO_VPS" 2>/dev/null | awk '$1 == "hostname" {print $2; exit}')"
+    vps_ips="$(ipv4_of "$ssh_host")"
+    site_ips="$(ipv4_of "$MARICHO_DOMAIN")"
+    if [ -z "$vps_ips" ] || [ -z "$site_ips" ] ||
+        ! grep -qxFf <(printf '%s\n' "$vps_ips") <<< "$site_ips"; then
+        echo "STOPPED: $MARICHO_VPS is not the server behind $MARICHO_DOMAIN. Nothing was changed." >&2
+        echo "  $MARICHO_VPS: ${vps_ips:-address not found}" >&2
+        echo "  $MARICHO_DOMAIN: ${site_ips:-address not found}" >&2
+        echo "Preparing a new server before its address is switched? Set MARICHO_SKIP_SERVER_CHECK=1." >&2
+        exit 1
+    fi
+fi
 
 # A unique, unguessable sentinel the remote script must print as its literal
 # last line. Trusting ssh's bare exit code isn't enough: a run was once

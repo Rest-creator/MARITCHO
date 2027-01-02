@@ -56,8 +56,8 @@ From the repository root:
 deploy/production/deploy.sh
 ```
 
-Defaults to the production VPS (`MARICHO_VPS=restk-vps`, `MARICHO_DOMAIN=maricho.restk.tech`,
-`MARICHO_WS_URL=wss://maricho.restk.tech`). `restk-vps` is an SSH config alias
+Defaults to the production VPS (`MARICHO_VPS=rest-vps`, `MARICHO_DOMAIN=maricho.restk.tech`,
+`MARICHO_WS_URL=wss://maricho.restk.tech`). `rest-vps` is an SSH config alias
 (`~/.ssh/config`); add it there before deploying from a new machine. Override
 any of the three for a different target:
 
@@ -67,6 +67,10 @@ export MARICHO_DOMAIN=example.com
 export MARICHO_WS_URL=wss://example.com
 deploy/production/deploy.sh
 ```
+
+The script stops before changing anything when `MARICHO_VPS` is not the server
+that `MARICHO_DOMAIN` points to. To prepare a new server before its address is
+switched, set `MARICHO_SKIP_SERVER_CHECK=1`.
 
 This fetches and checks out the current local `HEAD` commit on the VPS (via
 `git fetch --depth 1 origin <sha>`, so the VPS always builds exactly the
@@ -104,5 +108,10 @@ docker exec caddy-proxy caddy reload --config /etc/caddy/Caddyfile --adapter cad
 - Before every deployment, `deploy.sh` writes a compressed snapshot to
   `~/apps/maricho/backups/pre-deploy-<tag>-<timestamp>.sql.gz` (retaining the 5
   most recent backups).
-- To roll back the application containers, set `MARICHO_IMAGE_TAG` to the
-  previous commit tag and re-run `deploy/production/deploy.sh`.
+- To roll back, set **both** `MARICHO_GIT_REF` and `MARICHO_IMAGE_TAG` to the
+  previous commit and re-run `deploy/production/deploy.sh`. The tag alone would
+  build the current code under the old name.
+- This works only when the release added no database migration. Otherwise the old
+  version cannot start: first downgrade the database with the **new** image
+  (`alembic downgrade <old revision>` in the API container), or restore the
+  backup.
