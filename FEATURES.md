@@ -28,7 +28,8 @@ platforms.
 | Hire a crew, lead or join a crew (ADR-015, `CREW-003`) | `done` | `missing` | Web: `features/crews` (client and worker sides). Mobile has no crew screens; the API is ready. |
 | Pay each other directly, no deposit (ADR-016, `PAY-002`) | `done` | `partial` | Web asks at hiring how they will pay, Cash (USD) or EcoCash. Mobile no longer asks for a deposit but always records cash. Mobile change not compiled locally (no Flutter SDK). |
 | Report a person (ADR-016, `TRUST-003`) | `done` | `missing` | Web: `features/reports`, and "Reported people" for staff. Mobile has no report screen (`APP-005`); the API is ready. |
-| Job ended by staff (ADR-014, `WEB-029`) | `done` | `partial` | Web says Maritcho ended the job, to client and worker. On mobile the worker's job leaves the active list with no explanation, and the client sees the plain status `CANCELLED`. Ending a job is staff-only, on the web. |
+| Client follows and signs off a job | `done` | `done` | Mobile: `job_tracking_page.dart`, opened from home for every job with a worker; it loads the job again on opening and on pull-down. |
+| Job ended by staff (ADR-014, `WEB-029`) | `done` | `partial` | Web says Maritcho ended the job, to client and worker. On mobile the client is told too, but the worker's job leaves the active list with no explanation. Ending a job is staff-only, on the web. |
 | Reviews for crew jobs (`CREW-004`) | `done` | `missing` | Mobile has no crew screens. |
 | Worker commission and what is owed (ADR-017, `PAY-003`) | `done` | `missing` | Web: `features/billing`. Mobile shows no rate, no amount owed and no way to pay (`APP-006`); an offer that is refused shows the server's message. Finish this before charging starts. |
 | Employer Premium (ADR-017, `PAY-003`) | `done` | `missing` | Web: crews, jobs first, checked workers only, spending report. Mobile jobs from Premium employers are still listed first by the API, without the label. |

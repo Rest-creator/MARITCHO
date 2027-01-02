@@ -316,12 +316,18 @@ class _EmployerJobCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            if (job.status == 'BOOKED') {
-              Navigator.of(context).pushNamed('/job-tracking', arguments: job);
+          onTap: () async {
+            final home = context.read<EmployerHomeCubit>();
+            // Nobody is hired yet; every other status has a worker to follow.
+            if (job.status == 'REQUESTED' || job.status == 'MATCHED') {
+              await Navigator.of(context)
+                  .pushNamed('/applicants', arguments: job.id);
             } else {
-              Navigator.of(context).pushNamed('/applicants', arguments: job.id);
+              await Navigator.of(context)
+                  .pushNamed('/job-tracking', arguments: job);
             }
+            // Hiring or signing off changed this list.
+            if (!home.isClosed) await home.loadJobs();
           },
           child: Padding(
             padding: const EdgeInsets.all(16),

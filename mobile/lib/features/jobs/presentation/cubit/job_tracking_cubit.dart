@@ -8,6 +8,21 @@ class JobTrackingCubit extends Cubit<JobTrackingState> {
 
   JobTrackingCubit(this._jobsRepository) : super(JobTrackingInitial());
 
+  /// The job a page was opened with can be old: the worker may have sent the
+  /// price since.
+  Future<void> refresh(String jobId) async {
+    final result = await _jobsRepository.getJob(jobId);
+    if (isClosed || state is JobTrackingSubmitting) return;
+
+    // Bloc drops a state equal to the last one; a second failure must show too.
+    emit(JobTrackingInitial());
+
+    result.fold(
+      onOk: (job) => emit(JobTrackingRefreshed(job)),
+      onError: (_) => emit(JobTrackingRefreshFailure()),
+    );
+  }
+
   Future<void> completeJob({
     required String jobId,
     required String whatWasDone,

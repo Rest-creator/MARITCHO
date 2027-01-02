@@ -10,6 +10,17 @@ abstract class JobTrackingState extends Equatable {
 
 class JobTrackingInitial extends JobTrackingState {}
 
+/// The job as the server has it now.
+class JobTrackingRefreshed extends JobTrackingState {
+  final Job job;
+  const JobTrackingRefreshed(this.job);
+  @override
+  List<Object?> get props => [job];
+}
+
+/// The page keeps showing the job it was opened with.
+class JobTrackingRefreshFailure extends JobTrackingState {}
+
 class JobTrackingSubmitting extends JobTrackingState {}
 
 class JobTrackingSuccess extends JobTrackingState {
