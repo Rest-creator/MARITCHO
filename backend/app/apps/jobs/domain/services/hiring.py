@@ -69,7 +69,8 @@ class SubmitJobOfferUseCase:
         quoted_amount: Decimal,
         availability_note: str | None,
     ) -> JobOffer:
-        job = await self._jobs.get(job_id)
+        # Held, so a double tap revises the offer, and nobody is hired meanwhile.
+        job = await self._jobs.get_for_update(job_id)
         if job is None:
             raise NotFoundError("Job not found")
 

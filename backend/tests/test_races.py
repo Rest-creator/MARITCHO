@@ -7,6 +7,7 @@ import pytest
 from app.shared_kernel.enums import TradeEnum
 from tests.conftest import auth_headers
 from tests.test_billing import _me, _post, _premium, _settings
+from tests.test_reviews import _completed_job
 
 ROUNDS = range(4)
 
@@ -79,3 +80,64 @@ async def test_two_premium_payments_never_overlap(client, buyer, ops_user, live,
     periods = sorted((reply.json()["starts_at"], reply.json()["ends_at"]) for reply in replies)
     assert periods[0][1] == periods[1][0]
     assert periods[1][1] == periods[2][0]
+
+
+@pytest.mark.parametrize("_round", ROUNDS)
+async def test_a_double_tapped_offer_is_one_offer(client, buyer, worker_factory, _round):
+    worker = await worker_factory(TradeEnum.PLUMBING, "Hillside")
+    job_id = (await _post(client, buyer)).json()["id"]
+    replies = await asyncio.gather(
+        *(
+            client.post(
+                f"/jobs/{job_id}/offers",
+                json={"quoted_amount": "30"},
+                headers=auth_headers(worker),
+            )
+            for _ in range(2)
+        )
+    )
+    assert [reply.status_code for reply in replies] == [201, 201]
+    assert replies[0].json()["id"] == replies[1].json()["id"]
+
+
+@pytest.mark.parametrize("_round", ROUNDS)
+async def test_a_double_tapped_review_counts_once(client, buyer, worker_factory, _round):
+    worker = await worker_factory(TradeEnum.PLUMBING, "Hillside")
+    job_id = await _completed_job(client, buyer, worker)
+    replies = await asyncio.gather(
+        *(
+            client.post(f"/jobs/{job_id}/review", json={"rating": 5}, headers=auth_headers(buyer))
+            for _ in range(2)
+        )
+    )
+    assert sorted(reply.status_code for reply in replies) == [201, 409]
+
+
+async def test_worker_answer_and_staff_close_never_deadlock(
+    client, buyer, ops_user, worker_factory
+):
+    worker = await worker_factory(TradeEnum.PLUMBING, "Hillside")
+    job_id = await _matched(client, buyer)
+    assert (await _book(client, buyer, job_id, worker)).status_code == 200
+    price = {"labor_amount": "40.00", "materials_amount": "0"}
+    await client.post(f"/jobs/{job_id}/quote", json=price, headers=auth_headers(worker))
+    for _ in range(8):
+        dispute = await client.post(
+            f"/jobs/{job_id}/dispute", json={"reason": "Leaks"}, headers=auth_headers(buyer)
+        )
+        replies = await asyncio.gather(
+            client.post(
+                f"/jobs/{job_id}/dispute/respond",
+                json={"response": "Coming back"},
+                headers=auth_headers(worker),
+            ),
+            client.post(
+                f"/ops/disputes/{dispute.json()['id']}/close",
+                json={"note": "Agreed by phone"},
+                headers=auth_headers(ops_user),
+            ),
+        )
+        # One settles it; the other hears that it is settled.
+        assert sorted(reply.status_code for reply in replies)[1] == 409
+        job = await client.get(f"/jobs/{job_id}", headers=auth_headers(buyer))
+        assert job.json()["status"] == "IN_PROGRESS"

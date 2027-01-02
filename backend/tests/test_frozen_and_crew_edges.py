@@ -1,4 +1,4 @@
-"""Crew orders and frozen clients, where two rules meet."""
+"""Crew orders, frozen clients and the staff queue, where two rules meet."""
 
 import asyncio
 
@@ -7,6 +7,7 @@ from app.shared_kernel.enums import TradeEnum
 from tests.conftest import auth_headers
 from tests.test_billing import _post
 from tests.test_crew_orders import _create_crew, _create_matched_order, _create_order
+from tests.test_reviews import _completed_job
 
 
 async def test_a_cancel_while_matches_load_stays_cancelled(
@@ -88,3 +89,29 @@ async def test_a_frozen_clients_job_takes_no_offers_by_link(
         f"/jobs/{job_id}/offers", json={"quoted_amount": "20"}, headers=auth_headers(worker)
     )
     assert offer.status_code == 409
+
+
+async def test_a_review_reported_again_is_counted_again(client, buyer, ops_user, worker_factory):
+    worker = await worker_factory(TradeEnum.PLUMBING, "Hillside")
+    job_id = await _completed_job(client, buyer, worker)
+    review = {"rating": 1, "comment": "Bad"}
+    sent = await client.post(f"/jobs/{job_id}/review", json=review, headers=auth_headers(buyer))
+    await client.post(f"/jobs/{job_id}/review", json={"rating": 5}, headers=auth_headers(worker))
+    url = f"/reviews/{sent.json()['id']}/report"
+
+    async def waiting():
+        reply = await client.get("/ops/analytics", headers=auth_headers(ops_user))
+        return reply.json()["waiting"]["reported_reviews"]
+
+    await client.post(url, json={"reason": "Abuse"}, headers=auth_headers(worker))
+    assert await waiting() == 1
+    kept = await client.post(
+        f"/ops/reviews/{sent.json()['id']}/moderate",
+        json={"decision": "KEEP"},
+        headers=auth_headers(ops_user),
+    )
+    assert kept.status_code in (200, 204)
+    assert await waiting() == 0
+    again = await client.post(url, json={"reason": "Threat"}, headers=auth_headers(worker))
+    assert again.status_code in (200, 201, 204)
+    assert await waiting() == 1

@@ -119,10 +119,10 @@ class SubmitReviewUseCase:
             published_at=now if counterpart is not None else None,
             had_dispute=context.had_dispute,
         )
-        await self._reviews.add(review)
-        if counterpart is not None and counterpart.published_at is None:
-            await self._reviews.publish([counterpart.id], now)
         try:
+            await self._reviews.add(review)
+            if counterpart is not None and counterpart.published_at is None:
+                await self._reviews.publish([counterpart.id], now)
             await self._uow.commit()
         except IntegrityConflictError as error:
             raise ConflictError("Job already reviewed") from error

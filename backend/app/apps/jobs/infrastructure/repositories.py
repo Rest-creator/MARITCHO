@@ -440,6 +440,13 @@ class SqlAlchemyDisputeRepository(DisputeRepository):
     async def close_by_staff(
         self, dispute_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
     ) -> uuid.UUID | None:
+        # The job first, as the worker's answer does; the other way round they deadlock.
+        await self._db.scalar(
+            select(JobModel.id)
+            .join(DisputeModel, DisputeModel.job_id == JobModel.id)
+            .where(DisputeModel.id == dispute_id)
+            .with_for_update(of=JobModel, key_share=True)
+        )
         job_id: uuid.UUID | None = await self._db.scalar(
             update(DisputeModel)
             .where(DisputeModel.id == dispute_id, DisputeModel.status == DisputeStatusEnum.OPEN)

@@ -249,7 +249,7 @@ class SqlAlchemyAnalyticsRepository(AnalyticsRepository):
         reviews = await self._db.scalar(
             select(func.count())
             .select_from(ReviewModel)
-            .where(ReviewModel.reported_at.is_not(None), ReviewModel.moderated_at.is_(None))
+            .where(ReviewModel.reported_at.is_not(None), ReviewModel.hidden_at.is_(None))
         )
         disputes = await self._db.scalar(
             select(func.count())

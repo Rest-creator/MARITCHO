@@ -4,6 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import desc, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -21,6 +22,7 @@ from app.apps.reviews.domain.entities import (
 from app.apps.reviews.domain.repositories import ReviewContextPort, ReviewRepository
 from app.apps.reviews.domain.rules import first_name
 from app.apps.reviews.infrastructure.models import ReviewModel, visible_review_clause
+from app.core.exceptions import IntegrityConflictError
 from app.shared_kernel.enums import ReviewDirectionEnum, ReviewTagEnum
 from app.shared_kernel.work import WorkRef
 
@@ -85,7 +87,11 @@ class SqlAlchemyReviewRepository(ReviewRepository):
                 had_dispute=review.had_dispute,
             )
         )
-        await self._db.flush()
+        try:
+            await self._db.flush()
+        except IntegrityError as error:
+            await self._db.rollback()
+            raise IntegrityConflictError(str(error)) from error
 
     async def publish(self, review_ids: Sequence[uuid.UUID], published_at: datetime) -> None:
         await self._db.execute(
