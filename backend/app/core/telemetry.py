@@ -74,12 +74,11 @@ def setup_telemetry(app: FastAPI, service_name: str) -> None:
     # Configure Tracer Provider
     provider = TracerProvider(resource=resource)
 
-    # Configure OTLP Exporter target
-    otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
-    otlp_exporter = OTLPSpanExporter(endpoint=otlp_endpoint, insecure=True)
-
-    # Set processor utilizing Batch handling
-    provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
+    # Traces are sent only when a collector is named. Trace IDs reach the logs either way.
+    otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+    if otlp_endpoint:
+        otlp_exporter = OTLPSpanExporter(endpoint=otlp_endpoint, insecure=True)
+        provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
     trace.set_tracer_provider(provider)
 
     # Auto-instrument FastAPI
