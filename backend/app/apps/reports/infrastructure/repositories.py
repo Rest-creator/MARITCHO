@@ -63,6 +63,14 @@ def _person(model: PersonModel) -> ReportPerson:
     return ReportPerson(id=model.id, name=model.display_name, phone=model.phone)
 
 
+def _subject_person(report: PersonReportModel, model: PersonModel) -> ReportPerson:
+    """Their kept contact, if they deleted their account with this report open."""
+    person = _person(model)
+    if report.subject_phone is None:
+        return person
+    return ReportPerson(id=model.id, name=report.subject_name, phone=report.subject_phone)
+
+
 class SqlAlchemyPersonReportRepository(PersonReportRepository):
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
@@ -170,7 +178,7 @@ class SqlAlchemyPersonReportRepository(PersonReportRepository):
                 quote_amount=quote_amount,
                 currency=currency,
                 reporter=_person(reported_by),
-                subject=_person(about),
+                subject=_subject_person(model, about),
                 is_subject_worker=buyer_id != about.id,
                 is_subject_frozen=about.frozen_at is not None,
                 upheld_before=upheld,
@@ -200,7 +208,15 @@ class SqlAlchemyPersonReportRepository(PersonReportRepository):
         closed_id = await self._db.scalar(
             update(PersonReportModel)
             .where(PersonReportModel.id == report_id, PersonReportModel.closed_at.is_(None))
-            .values(closed_at=closed_at, closed_by=staff_id, outcome=outcome, staff_note=note)
+            .values(
+                closed_at=closed_at,
+                closed_by=staff_id,
+                outcome=outcome,
+                staff_note=note,
+                # Kept only for this decision (ADR-018).
+                subject_name=None,
+                subject_phone=None,
+            )
             .returning(PersonReportModel.id)
         )
         return closed_id is not None

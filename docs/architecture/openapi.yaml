@@ -135,6 +135,31 @@ paths:
                     enum: [BUYER, WORKER, AGGREGATOR, OPS]
         '401':
           description: Missing or invalid bearer token
+  /users/me/delete:
+    post:
+      summary: Delete your own account for good (ADR-018)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  maxLength: 72
+      responses:
+        '204':
+          description: Erased; every session has ended
+        '401':
+          description: Missing or invalid bearer token
+        '403':
+          description: Wrong password, or a staff account
+        '409':
+          description: A job or crew job is still under way
   /jobs/request:
     post:
       summary: Create a Quick Hire job request

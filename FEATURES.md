@@ -37,6 +37,9 @@ platforms.
 | Onboarding flow | `done` | `missing` | Web has a dedicated `onboarding/` feature folder; mobile has none — not reverified whether mobile needs its own or reuses sign-up directly. |
 | Messaging / chat (ADR-008, WebSocket + Redis pub/sub) | `done` | `done` | Both have a `messaging/` feature folder. |
 | Accounts (sign up / sign in / account screen) | `done` | `done` | Both have an `accounts/` feature folder. |
+| Stay signed in, sign out | `done` | `done` | Mobile opens on the saved side without a connection, warns before dropping unsent work, and goes to log in when the server refuses the session. |
+| Delete your own account (ADR-018, `TRUST-005`) | `done` | `done` | Web: `/delete-account`, open to everyone (Google Play links to it). Mobile: Account, "Delete my account". |
+| Terms and Privacy Policy | `done` | `done` | One text, on the website. Mobile opens it in the browser from Welcome, sign-up and Account. |
 
 ## How to update this
 - Change a row's status the same session you change that feature on either

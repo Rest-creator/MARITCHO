@@ -106,6 +106,9 @@ export function AccountScreen({ tabBar }: Props) {
           <Icon name="logout" size={18} />
           Sign out
         </button>
+        <Link href="/delete-account" className="text-link" style={{ alignSelf: "center" }}>
+          Delete my account
+        </Link>
       </section>
 
       {gradeToCelebrate !== null && (

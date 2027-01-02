@@ -6,6 +6,7 @@ import 'package:mobile/core/storage/token_storage.dart';
 import 'package:mobile/core/sync/sync_service.dart';
 import 'package:mobile/features/accounts/data/repositories/account_repository.dart';
 import 'package:mobile/features/accounts/data/repositories/auth_repository.dart';
+import 'package:mobile/features/accounts/data/repositories/session_repository.dart';
 import 'package:mobile/features/jobs/data/repositories/job_work_repository.dart';
 import 'package:mobile/features/jobs/data/repositories/jobs_repository.dart';
 import 'package:mobile/features/messaging/data/repositories/chat_repository.dart';
@@ -32,6 +33,11 @@ void main() {
 
     await tester.pumpWidget(
       MyApp(
+        sessionRepository: SessionRepository(
+          TokenStorage(),
+          dbHelper,
+          photoDirectory: () async => throw UnimplementedError(),
+        ),
         authRepository: authRepository,
         accountRepository: accountRepository,
         chatRepository: chatRepository,

@@ -4,8 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/accounts/data/models/person.dart';
 import 'package:mobile/features/accounts/data/repositories/account_repository.dart';
+import 'package:mobile/features/accounts/data/repositories/session_repository.dart';
 import 'package:mobile/features/accounts/presentation/cubit/account_cubit.dart';
 import 'package:mobile/features/accounts/presentation/cubit/account_state.dart';
+import 'package:mobile/features/accounts/presentation/widgets/session_card.dart';
 
 class AccountPage extends StatelessWidget {
   final VoidCallback? onRoleSwitched;
@@ -116,6 +118,9 @@ class _AccountViewState extends State<_AccountView> {
                     onPressed: () => context.read<AccountCubit>().loadProfile(),
                     child: const Text('Retry'),
                   ),
+                  const SizedBox(height: 16),
+                  // Signing out must not need a connection.
+                  const SessionCard(),
                 ],
               ),
             );
@@ -142,6 +147,8 @@ class _AccountViewState extends State<_AccountView> {
                 ],
                 const SizedBox(height: 16),
                 _buildEmergencyContactCard(context, person),
+                const SizedBox(height: 16),
+                const SessionCard(),
                 const SizedBox(height: 24),
               ],
             ),
@@ -196,7 +203,9 @@ class _AccountViewState extends State<_AccountView> {
                 label: Text('Switch to $targetRoleLabel'),
                 onPressed: () async {
                   final cubit = context.read<AccountCubit>();
+                  final session = context.read<SessionRepository>();
                   final ok = await cubit.switchRole(targetRole);
+                  if (ok) await session.rememberRole(targetRole);
                   if (ok && mounted) {
                     widget.onRoleSwitched?.call();
                   }

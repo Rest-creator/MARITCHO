@@ -48,26 +48,7 @@ class _EmployerHomeView extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
         children: [
           // Top Header Bar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const BrandLogo(markSize: 24, fontSize: 18),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppTheme.glass,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppTheme.lineSubtle),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.notifications_none,
-                    color: AppTheme.textSecondary,
-                  ),
-                  onPressed: () {},
-                ),
-              ),
-            ],
-          ),
+          const BrandLogo(markSize: 24, fontSize: 18),
           const SizedBox(height: 24),
 
           // Search Hero Card ("What needs to be done?")

@@ -793,3 +793,10 @@ Updates and deletes are refused by the same `prevent_mutation()` trigger as the 
 
 `JOBS.commission_percent` and `CREW_ORDERS.commission_percent` hold the rate fixed at hire; null
 means no charge. `JOBS.required_check` (`ID`, `POLICE` or null) limits who may take a job.
+
+## 25. Deleted accounts (ADR-018, migration `a6e2c94b7d13`)
+
+- `PERSONS.deleted_at`: when the person deleted their account. The row stays with the name
+  "Former member" and a made-up `phone`; `frozen_at` is set too.
+- `PERSON_REPORTS.subject_name`, `subject_phone`: filled only when the reported person deletes their
+  account while the report is open, and emptied when staff close it.

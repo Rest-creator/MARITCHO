@@ -68,6 +68,12 @@ class SignUpIn(BaseModel):
         return strip_tags(value)
 
 
+class AccountDeleteIn(BaseModel):
+    """The password again: a phone left unlocked isn't enough to erase someone."""
+
+    password: str = Field(min_length=1, max_length=72)
+
+
 class SignInIn(BaseModel):
     phone: str = Field(min_length=7, max_length=20)
     password: str = Field(min_length=8, max_length=72)

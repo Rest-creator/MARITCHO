@@ -13,6 +13,8 @@ from app.shared_kernel.enums import RoleEnum
 IS_HIRING = person_can_act_as(RoleEnum.BUYER)
 IS_WORKING = person_can_act_as(RoleEnum.WORKER)
 IS_STAFF = person_can_act_as(RoleEnum.OPS)
+IS_DELETED = PersonModel.deleted_at.is_not(None)
+# A deleted account is frozen too, so it stays hidden; staff count them apart.
 IS_FROZEN = PersonModel.frozen_at.is_not(None)
 
 IS_COMPLETED = JobModel.status == JobStatusEnum.COMPLETED

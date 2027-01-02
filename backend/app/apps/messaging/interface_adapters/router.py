@@ -131,6 +131,8 @@ async def _socket_close_code(job_id: uuid.UUID, token: str) -> int | None:
             payload = decode_access_token(token)
             phone = payload.get("sub")
             user = await persons.get_by_phone(phone) if isinstance(phone, str) else None
+            if user is not None and not user.accepts_token_from(payload.get("iat")):
+                user = None
         except jwt.PyJWTError:
             user = None
         if user is None or user.is_frozen:

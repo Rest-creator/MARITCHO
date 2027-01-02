@@ -24,6 +24,7 @@ from app.apps.admin.domain.repositories import (
 from app.apps.admin.infrastructure.repositories.conditions import (
     HIRED_VIA_OFFER,
     IS_COMPLETED,
+    IS_DELETED,
     IS_FROZEN,
     IS_HIRING,
     IS_STAFF,
@@ -73,7 +74,9 @@ class SqlAlchemyAnalyticsRepository(AnalyticsRepository):
                             PersonModel.created_at < start,
                         )
                     ),
-                ).select_from(PersonModel)
+                )
+                .select_from(PersonModel)
+                .where(~IS_DELETED)
             )
         ).one()
 

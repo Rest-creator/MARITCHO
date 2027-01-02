@@ -51,6 +51,8 @@ class PersonModel(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     # Written only by the admin app (ADR-014); why and by whom is in account_actions.
     frozen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The person deleted the account (ADR-018). The row stays for shared records.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def person_can_act_as(role: RoleEnum) -> ColumnElement[bool]:

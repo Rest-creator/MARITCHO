@@ -1,17 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from opentelemetry import trace
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.apps.accounts.domain.deletion import DeleteAccountUseCase
 from app.apps.accounts.domain.entities import SELF_SERVICE_ROLES, Person
 from app.apps.accounts.domain.repositories import PersonRepository
 from app.apps.accounts.domain.services import SignInUseCase, SignUpUseCase
 from app.apps.accounts.interface_adapters.dependencies import (
     get_current_user,
+    get_delete_account_use_case,
     get_person_repository,
     get_sign_in_use_case,
     get_sign_up_use_case,
 )
 from app.apps.accounts.interface_adapters.schemas import (
+    AccountDeleteIn,
     SignInIn,
     SignUpIn,
     TokenOut,
@@ -51,6 +54,17 @@ async def read_users_me(current_user: Person = Depends(get_current_user)) -> Per
     return current_user
 
 
+@router.post("/users/me/delete", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_account(
+    payload: AccountDeleteIn,
+    current_user: Person = Depends(get_current_user),
+    use_case: DeleteAccountUseCase = Depends(get_delete_account_use_case),
+) -> None:
+    """Erase the signed-in person's account for good (ADR-018)."""
+    with tracer.start_as_current_span("accounts.delete"):
+        await use_case.execute(current_user.id, payload.password)
+
+
 @router.patch("/users/me", response_model=UserOut)
 async def update_users_me(
     payload: UserProfilePatch,
@@ -69,10 +83,7 @@ async def update_users_me(
 
         if "role" in values and values["role"] is not None:
             target_role = values["role"]
-            if (
-                target_role not in SELF_SERVICE_ROLES
-                or current_user.role not in SELF_SERVICE_ROLES
-            ):
+            if target_role not in SELF_SERVICE_ROLES or current_user.role not in SELF_SERVICE_ROLES:
                 raise HTTPException(
                     status_code=422,
                     detail="Can only switch between BUYER and WORKER roles",

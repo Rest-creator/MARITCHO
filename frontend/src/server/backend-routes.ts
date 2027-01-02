@@ -41,6 +41,7 @@ export const BACKEND_ROUTES = {
 /** Routes clients and workers reach through the proxy, web and mobile together. */
 const CUSTOMER_ROUTES: readonly BackendRoute[] = [
   { method: "PATCH", path: "/users/me" },
+  { method: "POST", path: "/users/me/delete" },
   { method: "GET", path: "/suburbs" },
   { method: "GET", path: "/jobs/mine" },
   { method: "POST", path: "/jobs/request" },

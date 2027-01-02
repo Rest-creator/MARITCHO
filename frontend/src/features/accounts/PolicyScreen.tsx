@@ -126,7 +126,7 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
   {
     heading: "3. Photos, Media & Data Bundles",
     paragraphs: [
-      "To protect your privacy and save mobile data bundles, photos taken or selected in Maritcho are compressed on your device (≤1280 px JPEG) and stripped of embedded camera EXIF/GPS metadata before upload.",
+      "To protect your privacy and save mobile data bundles, photos taken or selected in Maritcho are made smaller on your device (≤1280 px JPEG), and hidden camera details such as the GPS position are removed before we store them.",
       "Job and chat photos use tap-to-load previews so your phone never downloads large images without your permission.",
     ],
   },
@@ -143,6 +143,18 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
     paragraphs: [
       "Maritcho is built offline-first: recent jobs, messages, and your theme preference (Dark mode or White & Blue Light mode) are cached on your device so you can keep working when signal drops.",
       "You can update your name, suburb, travel reach, emergency contact, or verification documents at any time from your Account screen, or sign out to clear your active session.",
+    ],
+  },
+  {
+    heading: "6. Deleting Your Account",
+    paragraphs: [
+      "You can delete your account in the app, under Account, or on the website at /delete-account. It happens at once and can't be undone. If you have a job that isn't finished, finish it first.",
+    ],
+    bullets: [
+      "What we erase: Your name, phone number, password, emergency contact, ID and police clearance, photos, messages, skills, references, and the addresses and descriptions of jobs you posted.",
+      "What stays: Finished jobs, reviews and commission records, under 'Former member', because they also belong to the other person or to our accounts.",
+      "If someone has reported you: We keep your name and phone number until the Maritcho team has decided that report, then erase them.",
+      "Backups: Copies of our database made before you deleted your account still contain your details until newer copies replace them.",
     ],
   },
 ];
@@ -166,7 +178,7 @@ export function PolicyScreen({ title }: Props) {
         <Icon name="shieldCheck" size={20} />
         <span>
           {isPrivacy
-            ? "Your exact address and vetting documents stay private. Photos are compressed and stripped of camera GPS data on your phone."
+            ? "Your exact address and vetting documents stay private. The GPS position hidden in photos is removed before we store them."
             : "Clear pricing (Fixed, Negotiable, or Price after visit), payment directly between you, and fair work records for both employers and workers."}
         </span>
       </div>

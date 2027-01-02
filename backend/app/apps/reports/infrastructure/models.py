@@ -47,6 +47,9 @@ class PersonReportModel(Base):
         Enum(ReportOutcomeEnum, native_enum=False, length=20)
     )
     staff_note: Mapped[str | None] = mapped_column(String(500))
+    # Only while open, and only when the person deleted their account (ADR-018).
+    subject_name: Mapped[str | None] = mapped_column(String(100))
+    subject_phone: Mapped[str | None] = mapped_column(String(20))
 
     __table_args__ = (
         CheckConstraint(

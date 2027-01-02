@@ -45,7 +45,7 @@ export const EMPTY_PROFILE: LocalProfile = profileSchema.parse({});
 const listeners = new Set<() => void>();
 let cached: LocalProfile | null = null;
 
-function read(): LocalProfile {
+export function readProfile(): LocalProfile {
   if (cached !== null) {
     return cached;
   }
@@ -60,7 +60,7 @@ function read(): LocalProfile {
 }
 
 export function updateProfile(patch: Partial<LocalProfile>): void {
-  const next = profileSchema.parse({ ...read(), ...patch });
+  const next = profileSchema.parse({ ...readProfile(), ...patch });
   cached = next;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -68,6 +68,11 @@ export function updateProfile(patch: Partial<LocalProfile>): void {
     // Storage blocked (private mode / quota): keep the in-memory copy.
   }
   listeners.forEach((listener) => listener());
+}
+
+/** Forget the person, and keep only how this device looks. */
+export function clearProfile(): void {
+  updateProfile({ ...EMPTY_PROFILE, theme: readProfile().theme });
 }
 
 /** Test hook: forget the in-memory copy so the next read hits storage. */
@@ -81,5 +86,5 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useLocalProfile(): LocalProfile {
-  return useSyncExternalStore(subscribe, read, () => EMPTY_PROFILE);
+  return useSyncExternalStore(subscribe, readProfile, () => EMPTY_PROFILE);
 }

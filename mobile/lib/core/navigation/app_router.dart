@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/accounts/presentation/pages/account_page.dart';
+import '../../features/accounts/presentation/pages/delete_account_page.dart';
 import '../../features/accounts/presentation/pages/landing_page.dart';
 import '../../features/accounts/presentation/pages/signup_page.dart';
 import '../../features/jobs/data/models/job.dart';
@@ -61,6 +62,8 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
       );
     case '/account':
       return MaterialPageRoute(builder: (_) => const AccountPage());
+    case '/delete-account':
+      return MaterialPageRoute(builder: (_) => const DeleteAccountPage());
     case '/chat':
       final args = settings.arguments as Map<String, dynamic>? ?? {};
       final jobId = args['jobId'] as String? ?? '';

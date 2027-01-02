@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from app.apps.accounts.domain.entities import DELETED_NAME
 from app.apps.reviews.domain.entities import ReviewSummary
 from app.shared_kernel.enums import ReviewDirectionEnum, ReviewTagEnum
 
@@ -85,4 +86,6 @@ def summarize(ratings: list[int], tags: Iterable[Iterable[ReviewTagEnum]]) -> Re
 def first_name(display_name: str | None) -> str:
     """Reviewers appear by first name only."""
     name = (display_name or "").strip()
+    if name == DELETED_NAME:
+        return name
     return name.split()[0] if name else "A Maritcho user"

@@ -10,10 +10,13 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.apps.accounts.domain.deletion import DeleteAccountUseCase
 from app.apps.accounts.domain.entities import FROZEN_ACCOUNT_MESSAGE, Person
 from app.apps.accounts.domain.services import SignInUseCase, SignUpUseCase
 from app.apps.accounts.infrastructure.activity_repository import SqlAlchemyActivityRepository
+from app.apps.accounts.infrastructure.eraser import SqlAlchemyAccountEraser
 from app.apps.accounts.infrastructure.repositories import SqlAlchemyPersonRepository
+from app.apps.media.infrastructure.storage import LocalMediaStorage
 from app.core.database import get_db_session
 from app.core.security import decode_access_token, oauth2_scheme
 from app.core.unit_of_work import SqlAlchemyUnitOfWork, get_unit_of_work
@@ -47,6 +50,13 @@ def get_sign_in_use_case(
     return SignInUseCase(persons, activity)
 
 
+def get_delete_account_use_case(
+    db: AsyncSession = Depends(get_db_session),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> DeleteAccountUseCase:
+    return DeleteAccountUseCase(SqlAlchemyAccountEraser(db), LocalMediaStorage(), uow)
+
+
 async def get_current_user(
     token: str = Depends(oauth2_scheme),
     persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
@@ -67,7 +77,7 @@ async def get_current_user(
         raise credentials_exception
 
     person = await persons.get_by_phone(phone)
-    if person is None:
+    if person is None or not person.accepts_token_from(payload.get("iat")):
         raise credentials_exception
     if person.is_frozen:
         # 401, not 403: the apps answer it by signing the person out, so a freeze
