@@ -9,6 +9,7 @@ from app.apps.crews.domain.repositories import (
 from app.shared_kernel.enums import DistanceBandEnum
 from app.shared_kernel.geo import BAND_RANK, classify_distance
 from app.shared_kernel.ports import (
+    BlockPort,
     CommissionPort,
     SuburbLookupPort,
     WorkerAvailabilityPort,
@@ -46,6 +47,7 @@ class CrewMatchingService:
         worker_availability: WorkerAvailabilityPort,
         suburbs: SuburbLookupPort,
         commission: CommissionPort,
+        blocks: BlockPort,
     ) -> None:
         self._crews = crews
         self._crew_members = crew_members
@@ -54,6 +56,7 @@ class CrewMatchingService:
         self._worker_availability = worker_availability
         self._suburbs = suburbs
         self._commission = commission
+        self._blocks = blocks
 
     async def find_top_candidates(self, order: CrewOrder) -> list[CrewMatchCandidate]:
         return (await self._rank(order))[:MAX_CREW_CANDIDATES]
@@ -66,7 +69,8 @@ class CrewMatchingService:
         bookable = await self._crews.list_bookable(exclude_lead_id=order.buyer_id)
         # The leader is the one who pays the commission.
         owing_lead_ids = await self._commission.get_blocked_ids({crew.lead_id for crew in bookable})
-        crews = [crew for crew in bookable if crew.lead_id not in owing_lead_ids]
+        blocked_ids = await self._blocks.blocked_with(order.buyer_id)
+        crews = [crew for crew in bookable if crew.lead_id not in owing_lead_ids | blocked_ids]
         if not crews:
             return []
 
@@ -76,7 +80,7 @@ class CrewMatchingService:
             worker_id for worker_ids in member_ids_by_crew.values() for worker_id in worker_ids
         }
         # A client can be in someone else's crew, but can't work on their own order.
-        all_worker_ids.discard(order.buyer_id)
+        all_worker_ids -= {order.buyer_id, *blocked_ids}
         if not all_worker_ids:
             return []
 

@@ -162,17 +162,19 @@ const reportPersonSchema = z.object({
   phone: z.string(),
 });
 
-/** One side of a job reporting the other (ADR-016). */
+/** One side of a job reporting the other (ADR-016), or what someone wrote (ADR-019). */
 export const staffReportSchema = z.object({
   id: z.string(),
+  kind: z.enum(["WORK", "CONTENT"]),
   reason: reportReasonSchema,
   details: z.string().nullable(),
   created_at: isoDate,
   closed_at: isoDate.nullable(),
   outcome: z.enum(["UPHELD", "DISMISSED"]).nullable(),
   staff_note: z.string().nullable(),
-  trade: tradeSchema,
-  suburb: z.string(),
+  /** Null when the report isn't about a job. */
+  trade: tradeSchema.nullable(),
+  suburb: z.string().nullable(),
   quote_amount: z.coerce.number().nullable(),
   currency: currencySchema.nullable(),
   reporter: reportPersonSchema,

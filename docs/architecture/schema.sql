@@ -522,3 +522,8 @@ CREATE TABLE premium_periods (
 );
 CREATE INDEX ix_premium_periods_person_id ON premium_periods(person_id);
 CREATE UNIQUE INDEX uq_premium_periods_reference ON premium_periods(reference) WHERE cancelled_at IS NULL;
+
+-- Deleted accounts (ADR-018).
+ALTER TABLE persons ADD COLUMN deleted_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE person_reports ADD COLUMN subject_name VARCHAR(100);
+ALTER TABLE person_reports ADD COLUMN subject_phone VARCHAR(20);

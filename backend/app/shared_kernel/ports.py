@@ -122,6 +122,15 @@ class PremiumPort(ABC):
         """True with Premium, and for everyone until Maritcho starts selling it."""
 
 
+class BlockPort(ABC):
+    """Who has blocked whom (ADR-019). Owned by the blocks app. Everything that
+    hides a frozen account from someone also hides these people."""
+
+    @abstractmethod
+    async def blocked_with(self, person_id: uuid.UUID) -> set[uuid.UUID]:
+        """Everyone this person blocked, and everyone who blocked them."""
+
+
 class PaymentCollectionPort(ABC):
     """Ask a buyer for money through a gateway (ADR-002).
 

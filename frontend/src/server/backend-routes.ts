@@ -41,6 +41,7 @@ export const BACKEND_ROUTES = {
 /** Routes clients and workers reach through the proxy, web and mobile together. */
 const CUSTOMER_ROUTES: readonly BackendRoute[] = [
   { method: "PATCH", path: "/users/me" },
+  { method: "POST", path: "/users/me/delete" },
   { method: "GET", path: "/suburbs" },
   { method: "GET", path: "/jobs/mine" },
   { method: "POST", path: "/jobs/request" },
@@ -113,6 +114,11 @@ const CUSTOMER_ROUTES: readonly BackendRoute[] = [
   { method: "POST", path: "/crew-orders/{order_id}/report" },
   { method: "GET", path: "/jobs/{job_id}/report" },
   { method: "POST", path: "/jobs/{job_id}/report" },
+  // Report what someone wrote, and block them (ADR-019).
+  { method: "POST", path: "/reports" },
+  { method: "GET", path: "/blocks" },
+  { method: "POST", path: "/blocks" },
+  { method: "DELETE", path: "/blocks/{person_id}" },
   // Commission and Premium (ADR-017).
   { method: "GET", path: "/billing/me" },
   { method: "GET", path: "/billing/commission" },

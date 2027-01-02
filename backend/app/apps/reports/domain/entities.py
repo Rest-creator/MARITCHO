@@ -15,10 +15,18 @@ class ReportOutcomeEnum(str, enum.Enum):
     DISMISSED = "DISMISSED"
 
 
+class ReportKindEnum(str, enum.Enum):
+    # How someone behaved on work they were hired for (ADR-016).
+    WORK = "WORK"
+    # What someone wrote, posted or showed; nobody has to be hired (ADR-019).
+    CONTENT = "CONTENT"
+
+
 @dataclass
 class PersonReport:
     id: uuid.UUID
-    work: WorkRef
+    # Always set for WORK. For CONTENT, the job it was seen on, if any.
+    work: WorkRef | None
     reporter_id: uuid.UUID
     subject_id: uuid.UUID
     reason: ReportReasonEnum
@@ -27,6 +35,7 @@ class PersonReport:
     closed_at: datetime | None = None
     outcome: ReportOutcomeEnum | None = None
     staff_note: str | None = None
+    kind: ReportKindEnum = ReportKindEnum.WORK
 
 
 @dataclass(frozen=True)
@@ -50,8 +59,9 @@ class StaffReport:
     """A report with what staff need to phone both people and decide."""
 
     report: PersonReport
-    trade: TradeEnum
-    suburb: str
+    # None when the report isn't about a job.
+    trade: TradeEnum | None
+    suburb: str | None
     quote_amount: Decimal | None
     currency: CurrencyEnum | None
     reporter: ReportPerson

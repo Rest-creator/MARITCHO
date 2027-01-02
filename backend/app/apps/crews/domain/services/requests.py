@@ -110,7 +110,7 @@ class GetCrewOrderUseCase:
             order=order,
             crew_name=crew.name,
             contact_name=other.display_name if other else None,
-            contact_phone=other.phone if other else None,
+            contact_phone=other.phone if other and not other.is_deleted else None,
             declined_crews=declined,
         )
 

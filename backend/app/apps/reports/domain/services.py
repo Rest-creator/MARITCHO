@@ -12,9 +12,12 @@ honest:
 import uuid
 from collections.abc import Sequence
 
+from app.apps.accounts.domain.repositories import PersonRepository
+from app.apps.jobs.domain.repositories import JobOfferRepository, JobRepository
 from app.apps.reports.domain.entities import (
     PersonReport,
     ReportContext,
+    ReportKindEnum,
     ReportOutcomeEnum,
     StaffReport,
 )
@@ -22,7 +25,7 @@ from app.apps.reports.domain.repositories import (
     PersonReportRepository,
     ReportContextPort,
 )
-from app.apps.reports.domain.rules import ABOUT_CLIENT, ABOUT_WORKER
+from app.apps.reports.domain.rules import ABOUT_CLIENT, ABOUT_CONTENT, ABOUT_WORKER
 from app.core.exceptions import (
     ConflictError,
     IntegrityConflictError,
@@ -30,7 +33,7 @@ from app.core.exceptions import (
     ValidationConflictError,
 )
 from app.shared_kernel.clock import utcnow
-from app.shared_kernel.enums import ReportReasonEnum
+from app.shared_kernel.enums import ReportReasonEnum, RoleEnum
 from app.shared_kernel.unit_of_work import UnitOfWork
 from app.shared_kernel.work import WorkRef
 
@@ -105,6 +108,81 @@ class ReportPersonUseCase:
         except IntegrityConflictError as error:
             raise ConflictError(_ALREADY_OPEN) from error
         return report
+
+
+class ReportContentUseCase:
+    """Report someone for a job post, a message, or their profile and photos,
+    whether or not anyone was hired (ADR-019)."""
+
+    def __init__(
+        self,
+        reports: PersonReportRepository,
+        persons: PersonRepository,
+        jobs: JobRepository,
+        offers: JobOfferRepository,
+        uow: UnitOfWork,
+    ) -> None:
+        self._reports = reports
+        self._persons = persons
+        self._jobs = jobs
+        self._offers = offers
+        self._uow = uow
+
+    async def execute(
+        self,
+        *,
+        reporter_id: uuid.UUID,
+        person_id: uuid.UUID | None,
+        job_id: uuid.UUID | None,
+        reason: ReportReasonEnum,
+        details: str | None,
+    ) -> PersonReport:
+        subject_id = await self._find_subject(person_id, job_id)
+        if subject_id == reporter_id:
+            raise ValidationConflictError("You can't report yourself.")
+        if reason not in ABOUT_CONTENT:
+            raise ValidationConflictError("This reason doesn't fit this report")
+        text = (details or "").strip() or None
+        if reason == ReportReasonEnum.OTHER and text is None:
+            raise ValidationConflictError("Tell us what happened")
+
+        report = PersonReport(
+            id=uuid.uuid4(),
+            work=WorkRef(job_id=job_id) if job_id is not None else None,
+            reporter_id=reporter_id,
+            subject_id=subject_id,
+            reason=reason,
+            details=text,
+            created_at=utcnow(),
+            kind=ReportKindEnum.CONTENT,
+        )
+        try:
+            await self._reports.add(report)
+            await self._uow.commit()
+        except IntegrityConflictError as error:
+            raise ConflictError(
+                "You've already reported this person. Maritcho is looking into it."
+            ) from error
+        return report
+
+    async def _find_subject(
+        self, person_id: uuid.UUID | None, job_id: uuid.UUID | None
+    ) -> uuid.UUID:
+        """Whoever posted the job, unless someone else on it is named."""
+        if job_id is not None:
+            job = await self._jobs.get(job_id)
+            if job is None:
+                raise NotFoundError("Job not found")
+            if person_id is None:
+                return job.buyer_id
+            if person_id not in (job.buyer_id, job.worker_id) and person_id not in (
+                await self._offers.get_for_job(job_id)
+            ):
+                raise NotFoundError("Person not found")
+        person = await self._persons.get_by_id(person_id) if person_id is not None else None
+        if person is None or person.acts_as(RoleEnum.OPS):
+            raise NotFoundError("Person not found")
+        return person.id
 
 
 class GetMyReportUseCase:

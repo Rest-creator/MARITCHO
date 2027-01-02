@@ -266,6 +266,7 @@ async def list_nearby_workers(
         if trade is not None:
             span.set_attribute("workers.trade", trade.value)
         results = await use_case.execute(
+            viewer_id=current_user.id,
             suburb=origin_suburb,
             trade=trade,
             query=q,
@@ -291,7 +292,9 @@ async def get_worker_public_profile(
     origin_suburb = suburb or current_user.home_suburb
     with tracer.start_as_current_span("workers.get_public_profile") as span:
         span.set_attribute("workers.target_id", str(worker_id))
-        profile = await use_case.execute(worker_id, suburb=origin_suburb)
+        profile = await use_case.execute(
+            worker_id, viewer_id=current_user.id, suburb=origin_suburb
+        )
         logger.info(
             f"Worker public profile fetched by user={current_user.id} target={worker_id}"
         )

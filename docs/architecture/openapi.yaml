@@ -135,6 +135,31 @@ paths:
                     enum: [BUYER, WORKER, AGGREGATOR, OPS]
         '401':
           description: Missing or invalid bearer token
+  /users/me/delete:
+    post:
+      summary: Delete your own account for good (ADR-018)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  maxLength: 72
+      responses:
+        '204':
+          description: Erased; every session has ended
+        '401':
+          description: Missing or invalid bearer token
+        '403':
+          description: Wrong password, or a staff account
+        '409':
+          description: A job or crew job is still under way
   /jobs/request:
     post:
       summary: Create a Quick Hire job request
@@ -2438,6 +2463,81 @@ paths:
                 $ref: '#/components/schemas/JobReviews'
         '404':
           description: Not found, or the caller is not one of its parties
+  /reports:
+    post:
+      summary: Report a job post, a message or a profile; nobody has to be hired (ADR-019)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              description: Give person_id, job_id or both. With only job_id it is about the client who posted it.
+              properties:
+                person_id: {type: string, format: uuid, nullable: true}
+                job_id: {type: string, format: uuid, nullable: true}
+                reason: {type: string, enum: [OFFENSIVE, SCAM, UNSAFE, OTHER]}
+                details: {type: string, nullable: true, maxLength: 1000, description: Required for OTHER.}
+      responses:
+        '201':
+          description: Staff will see it. The reported person is not told.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReport'
+        '404':
+          description: No such person or job, a staff account, or not someone on that job
+        '409':
+          description: The caller's earlier report about this person is still open
+        '422':
+          description: Nobody named, yourself, a reason for hired work, or OTHER without details
+  /blocks:
+    get:
+      summary: The people the caller blocked, newest first (ADR-019)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: No phone numbers, and never who blocked the caller
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/BlockedPerson'}
+    post:
+      summary: Block a person, or the client who posted a job; works both ways
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Exactly one of the two.
+              properties:
+                person_id: {type: string, format: uuid, nullable: true}
+                job_id: {type: string, format: uuid, nullable: true}
+      responses:
+        '204':
+          description: Blocked, or already was. They are not told.
+        '404':
+          description: No such person or job, or a staff account
+        '422':
+          description: Yourself, or not exactly one of the two
+  /blocks/{person_id}:
+    delete:
+      summary: Take the caller's own block off; a block by the other person stays
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: person_id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204':
+          description: Not blocked by the caller any more
   /ops/reports:
     get:
       summary: Reports about people (OPS)
@@ -3542,12 +3642,22 @@ components:
     ReviewDirection:
       type: string
       enum: [BUYER_TO_WORKER, WORKER_TO_BUYER]
+    BlockedPerson:
+      type: object
+      required: [person_id, name, job_trade, job_suburb, created_at]
+      properties:
+        person_id: {type: string, format: uuid}
+        name: {type: string, nullable: true, description: Null for clients, whose names aren't public.}
+        job_trade: {type: string, nullable: true}
+        job_suburb: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
     ReportReason:
       type: string
       description: >
         About a worker: DIDNT_COME, TOOK_MONEY, CHANGED_PRICE, UNSAFE, OTHER.
         About a client: DIDNT_PAY, PAID_LESS, NOT_THERE, UNSAFE, OTHER.
-      enum: [DIDNT_COME, TOOK_MONEY, CHANGED_PRICE, DIDNT_PAY, PAID_LESS, NOT_THERE, UNSAFE, OTHER]
+        About what someone wrote or showed: OFFENSIVE, SCAM, UNSAFE, OTHER.
+      enum: [DIDNT_COME, TOOK_MONEY, CHANGED_PRICE, DIDNT_PAY, PAID_LESS, NOT_THERE, UNSAFE, OTHER, OFFENSIVE, SCAM]
     MyReport:
       type: object
       properties:
@@ -3566,6 +3676,7 @@ components:
       type: object
       properties:
         id: {type: string, format: uuid}
+        kind: {type: string, enum: [WORK, CONTENT], description: CONTENT is about what someone wrote or showed (ADR-019).}
         job_id: {type: string, format: uuid, nullable: true}
         crew_order_id: {type: string, format: uuid, nullable: true}
         reason: {$ref: '#/components/schemas/ReportReason'}
@@ -3574,8 +3685,8 @@ components:
         closed_at: {type: string, format: date-time, nullable: true}
         outcome: {type: string, enum: [UPHELD, DISMISSED], nullable: true}
         staff_note: {type: string, nullable: true}
-        trade: {type: string}
-        suburb: {type: string}
+        trade: {type: string, nullable: true, description: Null when the report isn't about a job.}
+        suburb: {type: string, nullable: true}
         quote_amount: {type: number, nullable: true}
         currency: {type: string, nullable: true}
         reporter: {$ref: '#/components/schemas/ReportPerson'}

@@ -9,7 +9,12 @@ import { userSchema, type User } from "@/core/api/schemas";
 import { queryKeys } from "@/core/query/keys";
 import { UNAUTHORIZED_EVENT } from "@/core/query/query-client";
 import { clampTravelKm } from "@/core/format/travel";
-import { updateProfile, useLocalProfile } from "@/core/session/profile-store";
+import {
+  clearProfile,
+  readProfile,
+  updateProfile,
+  useLocalProfile,
+} from "@/core/session/profile-store";
 
 export type SignInRole = "BUYER" | "WORKER";
 
@@ -103,7 +108,8 @@ export function SessionProvider({ children }: Props) {
 
   useEffect(() => {
     const user = session.data;
-    if (!user) return;
+    // `session.data` can be one render behind a sign-out; the cache is not.
+    if (!user || !queryClient.getQueryData(queryKeys.session)) return;
     if (user.role === "BUYER") {
       queryClient.removeQueries({ queryKey: queryKeys.assignedJobs });
       queryClient.removeQueries({ queryKey: queryKeys.openJobs });
@@ -139,6 +145,9 @@ export function SessionProvider({ children }: Props) {
   const signInMutation = useMutation({
     mutationFn: postSession,
     onSuccess: (user) => {
+      // After an expired session, someone else may be signing in on this device.
+      const lastPhone = readProfile().phone;
+      if (lastPhone !== "" && lastPhone !== user.phone) clearProfile();
       queryClient.clear();
       queryClient.setQueryData(queryKeys.session, user);
     },
@@ -174,6 +183,7 @@ export function SessionProvider({ children }: Props) {
         );
         queryClient.clear();
         queryClient.setQueryData(queryKeys.session, null);
+        clearProfile();
         router.replace(redirectTo);
       },
     }),

@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/brand_logo.dart';
 import '../../../../core/theme/screen_shell.dart';
 import '../widgets/how_it_works_card.dart';
+import '../widgets/legal_links.dart';
 
 /// Redesigned Landing Page matching `frontend/src/features/accounts/WelcomeScreen.tsx` verbatim:
 /// - Brand logo lockup: Maritcho
@@ -183,16 +184,7 @@ class LandingPage extends StatelessWidget {
             const SizedBox(height: 14),
 
             // Terms and Conditions · Privacy Policy
-            Center(
-              child: Text(
-                'Terms and Conditions  ·  Privacy Policy',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textMuted.withValues(alpha: 0.8),
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
+            const Center(child: LegalLinks(color: AppTheme.textMuted)),
             const SizedBox(height: 20),
           ],
         ),

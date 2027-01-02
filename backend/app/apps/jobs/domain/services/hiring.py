@@ -35,6 +35,7 @@ from app.shared_kernel.enums import (
     RoleEnum,
 )
 from app.shared_kernel.ports import (
+    BlockPort,
     CommissionPort,
     WorkerMatchingProfilePort,
 )
@@ -53,9 +54,11 @@ class SubmitJobOfferUseCase:
         worker_profiles: WorkerMatchingProfilePort,
         offers: JobOfferRepository,
         commission: CommissionPort,
+        blocks: BlockPort,
         uow: UnitOfWork,
     ) -> None:
         self._jobs = jobs
+        self._blocks = blocks
         self._worker_profiles = worker_profiles
         self._offers = offers
         self._commission = commission
@@ -77,7 +80,9 @@ class SubmitJobOfferUseCase:
         if job.status not in (JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED):
             raise ConflictError("Job is no longer open for offers")
         # Lists already hide it; a shared link still leads here.
-        if await self._jobs.is_client_frozen(job):
+        if await self._jobs.is_client_frozen(
+            job
+        ) or job.buyer_id in await self._blocks.blocked_with(worker_id):
             raise ConflictError("Job is no longer open for offers")
 
         skills = await self._worker_profiles.get_skills_for_worker(worker_id)
@@ -141,9 +146,11 @@ class BookJobUseCase:
         persons: PersonRepository,
         worker_profiles: WorkerMatchingProfilePort,
         commission: CommissionPort,
+        blocks: BlockPort,
         uow: UnitOfWork,
     ) -> None:
         self._jobs = jobs
+        self._blocks = blocks
         self._persons = persons
         self._worker_profiles = worker_profiles
         self._commission = commission
@@ -175,8 +182,12 @@ class BookJobUseCase:
         # Capability, not mode: someone who also hires can still be booked.
         if worker is None or not worker.acts_as(RoleEnum.WORKER):
             raise ValidationConflictError("worker_id does not refer to a registered worker")
-        # The client isn't told that it's about money the worker owes.
-        if worker.is_frozen or await self._commission.get_blocked_ids({worker_id}):
+        # The client isn't told that it's about money the worker owes, or a block.
+        if (
+            worker.is_frozen
+            or await self._commission.get_blocked_ids({worker_id})
+            or worker_id in await self._blocks.blocked_with(buyer_id)
+        ):
             raise ConflictError("This worker isn't available right now. Choose someone else.")
 
         skills = await self._worker_profiles.get_skills_for_worker(worker_id)

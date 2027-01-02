@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/features/safety/data/models/person_target.dart';
+import 'package:mobile/features/safety/presentation/widgets/safety_button.dart';
 import 'package:mobile/features/workers/data/models/worker_directory_item.dart';
 import 'package:mobile/features/workers/data/repositories/workers_repository.dart';
 import 'package:mobile/features/workers/presentation/cubit/worker_profile_cubit.dart';
@@ -85,6 +87,15 @@ class _WorkerPublicProfileView extends StatelessWidget {
                         .pushNamed('/post-job', arguments: primaryTrade);
                   },
                 ),
+              ),
+              const SizedBox(height: 8),
+              SafetyButton(
+                target: PersonTarget.worker(
+                  personId: profile.id,
+                  name: profile.name,
+                ),
+                // Tells the list it came from to load again.
+                onBlocked: () => Navigator.of(context).pop(true),
               ),
             ],
           );

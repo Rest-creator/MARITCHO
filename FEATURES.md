@@ -27,7 +27,8 @@ platforms.
 | Admin side (ADR-014, `WEB-027`, `WEB-028`) | `done` | `n/a` | Staff tool for the web only. Mobile users are affected by a freeze: the API answers 401, and login shows the reason. |
 | Hire a crew, lead or join a crew (ADR-015, `CREW-003`) | `done` | `missing` | Web: `features/crews` (client and worker sides). Mobile has no crew screens; the API is ready. |
 | Pay each other directly, no deposit (ADR-016, `PAY-002`) | `done` | `partial` | Web asks at hiring how they will pay, Cash (USD) or EcoCash. Mobile no longer asks for a deposit but always records cash. Mobile change not compiled locally (no Flutter SDK). |
-| Report a person (ADR-016, `TRUST-003`) | `done` | `missing` | Web: `features/reports`, and "Reported people" for staff. Mobile has no report screen (`APP-005`); the API is ready. |
+| Report a person you hired or worked for (ADR-016, `TRUST-003`) | `done` | `partial` | Web: `features/reports`, and "Reported people" for staff. Mobile (`APP-005`): on the client's job page and the worker's active job card. Not on mobile: crew jobs (no crew screens), and it doesn't show an earlier report until you send again. |
+| Report a post, message or profile, and block people (ADR-019, `TRUST-006`) | `done` | `done` | Both: `features/safety`, in the chat, on a worker's profile, on an open job, and "Blocked people" on the account screen. Web also has it on an applicant's profile, a screen mobile doesn't have. |
 | Client follows and signs off a job | `done` | `done` | Mobile: `job_tracking_page.dart`, opened from home for every job with a worker; it loads the job again on opening and on pull-down. |
 | Job ended by staff (ADR-014, `WEB-029`) | `done` | `partial` | Web says Maritcho ended the job, to client and worker. On mobile the client is told too, but the worker's job leaves the active list with no explanation. Ending a job is staff-only, on the web. |
 | Reviews for crew jobs (`CREW-004`) | `done` | `missing` | Mobile has no crew screens. |
@@ -37,6 +38,9 @@ platforms.
 | Onboarding flow | `done` | `missing` | Web has a dedicated `onboarding/` feature folder; mobile has none — not reverified whether mobile needs its own or reuses sign-up directly. |
 | Messaging / chat (ADR-008, WebSocket + Redis pub/sub) | `done` | `done` | Both have a `messaging/` feature folder. |
 | Accounts (sign up / sign in / account screen) | `done` | `done` | Both have an `accounts/` feature folder. |
+| Stay signed in, sign out | `done` | `done` | Mobile opens on the saved side without a connection, warns before dropping unsent work, and goes to log in when the server refuses the session. |
+| Delete your own account (ADR-018, `TRUST-005`) | `done` | `done` | Web: `/delete-account`, open to everyone (Google Play links to it). Mobile: Account, "Delete my account". |
+| Terms and Privacy Policy | `done` | `done` | One text, on the website. Mobile opens it in the browser from Welcome, sign-up and Account. |
 
 ## How to update this
 - Change a row's status the same session you change that feature on either

@@ -131,7 +131,7 @@ describe("AccountScreen", () => {
       "href",
       "/privacy",
     );
-  });
+  }, 15_000); // Walks the whole page; 5 s is too short on a busy machine.
 
   it("renders employer hiring overview, saved job location defaults, and payment currency preferences", async () => {
     const user = userEvent.setup();

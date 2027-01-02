@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 
 import '../storage/token_storage.dart';
 import 'api_config.dart';
+import 'session_expiry_interceptor.dart';
 
 /// Builds the shared Dio instance every online repository uses: base URL,
 /// an interceptor that attaches the stored bearer token (if any) to every
@@ -13,7 +14,10 @@ import 'api_config.dart';
 /// jitter for transient failures — all three matter here specifically
 /// because this app targets inexpensive devices on unreliable, low-bandwidth
 /// connections (see AGENTS.md's offline-first constraints).
-Dio buildApiDio(TokenStorage tokenStorage) {
+Dio buildApiDio(
+  TokenStorage tokenStorage, {
+  required Future<void> Function(String authorization) onSessionExpired,
+}) {
   final dio = Dio(BaseOptions(baseUrl: ApiConfig.baseUrl));
 
   dio.interceptors.add(
@@ -27,6 +31,8 @@ Dio buildApiDio(TokenStorage tokenStorage) {
       },
     ),
   );
+
+  dio.interceptors.add(SessionExpiryInterceptor(onSessionExpired));
 
   final circuitBreaker = ClientCircuitBreaker(
     threshold: 5,

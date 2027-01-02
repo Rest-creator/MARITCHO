@@ -7,6 +7,7 @@ import 'package:mobile/core/theme/screen_shell.dart';
 import 'package:mobile/features/accounts/data/repositories/auth_repository.dart';
 import 'package:mobile/features/accounts/presentation/cubit/auth_cubit.dart';
 import 'package:mobile/features/accounts/presentation/cubit/auth_state.dart';
+import 'package:mobile/features/accounts/presentation/widgets/legal_links.dart';
 import 'package:mobile/features/suburbs/data/models/suburb.dart';
 import 'package:mobile/features/suburbs/data/repositories/suburbs_repository.dart';
 
@@ -772,6 +773,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       ),
                     ),
                   ),
+                  const Center(child: LegalLinks(color: AppTheme.textMuted)),
                   const SizedBox(height: 24),
                 ],
               ),

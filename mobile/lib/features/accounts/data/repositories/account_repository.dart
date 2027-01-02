@@ -58,6 +58,19 @@ class AccountRepository {
     }
   }
 
+  /// Erases the signed-in person's account for good (ADR-018).
+  Future<Result<void, Failure>> deleteAccount(String password) async {
+    try {
+      await _dio.post<void>(
+        '/users/me/delete',
+        data: <String, Object?>{'password': password},
+      );
+      return const Ok(null);
+    } on DioException catch (error) {
+      return Error(_failureFor(error));
+    }
+  }
+
   Failure _failureFor(DioException error) {
     final Object? data = error.response?.data;
     final Object? detail = data is Map ? data['detail'] : null;

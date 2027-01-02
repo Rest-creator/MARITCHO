@@ -16,6 +16,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 import app.apps.accounts.infrastructure.models  # noqa: F401
 import app.apps.admin.infrastructure.models  # noqa: F401
 import app.apps.billing.infrastructure.models  # noqa: F401
+import app.apps.blocks.infrastructure.models  # noqa: F401
 import app.apps.crews.infrastructure.models  # noqa: F401
 import app.apps.jobs.infrastructure.models  # noqa: F401
 import app.apps.media.infrastructure.models  # noqa: F401

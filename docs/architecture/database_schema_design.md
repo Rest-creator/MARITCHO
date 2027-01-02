@@ -754,7 +754,8 @@ staff close a dispute the worker hasn't answered. `worker_response` stays empty.
 
 | Column | Meaning |
 | :--- | :--- |
-| `job_id` / `crew_order_id` | Exactly one is set (`check_person_report_one_work`) |
+| `kind` | `WORK` (default), or `CONTENT` for what someone wrote or showed (section 25) |
+| `job_id` / `crew_order_id` | For `WORK` exactly one is set; `CONTENT` may have a job (`check_person_report_one_work`) |
 | `reporter_id`, `subject_id` | Who reported, and who it is about |
 | `reason`, `details` | `reportreason` value; `details` is required for `OTHER` |
 | `closed_at`, `closed_by` | Null until staff finish with it |
@@ -793,3 +794,20 @@ Updates and deletes are refused by the same `prevent_mutation()` trigger as the 
 
 `JOBS.commission_percent` and `CREW_ORDERS.commission_percent` hold the rate fixed at hire; null
 means no charge. `JOBS.required_check` (`ID`, `POLICE` or null) limits who may take a job.
+
+## 25. Deleted accounts (ADR-018, migration `a6e2c94b7d13`)
+
+- `PERSONS.deleted_at`: when the person deleted their account. The row stays with the name
+  "Former member" and a made-up `phone`; `frozen_at` is set too.
+- `PERSON_REPORTS.subject_name`, `subject_phone`: filled only when the reported person deletes their
+  account while the report is open, and emptied when staff close it.
+
+## 26. Blocked people and content reports (ADR-019, migration `a7d2e9c41b60`)
+
+`PERSON_BLOCKS`: `blocker_id` doesn't want to deal with `blocked_id`. Both are the primary key, and
+`check_person_blocks_not_self` refuses blocking yourself. The effect is both ways, so
+`blocked_id` has its own index. `job_id` is set when a client was blocked from their job, whose
+trade and suburb are then shown instead of a name.
+
+`PERSON_REPORTS` rows of kind `CONTENT` need no job. `uq_person_reports_open_content` allows one
+open at a time per reporter and person; `uq_person_reports_open_job` now covers only `WORK`.

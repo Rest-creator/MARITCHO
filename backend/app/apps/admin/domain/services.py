@@ -81,6 +81,8 @@ class SetAccountFrozenUseCase:
         if person.acts_as(RoleEnum.OPS):
             # Includes yourself: nobody can lock every admin out from here.
             raise ForbiddenError("Staff accounts can't be frozen here.")
+        if person.is_deleted:
+            raise ConflictError("This person deleted their account. It can't be changed.")
         if person.is_frozen == freeze:
             raise ConflictError(
                 "This account is already frozen." if freeze else "This account isn't frozen."

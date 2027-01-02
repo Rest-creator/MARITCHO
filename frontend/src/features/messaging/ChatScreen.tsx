@@ -19,6 +19,7 @@ import { useSession } from "@/core/session/SessionProvider";
 import { useJob } from "@/features/jobs/hooks";
 import { splitTiming } from "@/features/jobs/job-helpers";
 import { ChatComposer } from "@/features/messaging/ChatComposer";
+import { ChatSafety } from "@/features/messaging/ChatSafety";
 import { MessageBubble } from "@/features/messaging/MessageBubble";
 import {
   useChatSocket,
@@ -145,6 +146,12 @@ export function ChatScreen({ jobId }: Props) {
           </div>
         )}
 
+        {job.data && (
+          <div style={{ padding: "4px 16px 0" }}>
+            <ChatSafety job={job.data} messages={list} userId={user?.id} />
+          </div>
+        )}
+
         <div className="chat__thread" aria-live="polite">
           {messages.isPending && <Skeleton height={48} count={3} />}
           {messages.isError && !messages.data && (
@@ -191,6 +198,11 @@ export function ChatScreen({ jobId }: Props) {
           <div ref={endRef} />
         </div>
 
+        {sendMessage.error && (
+          <p className="field-error" role="alert" style={{ padding: "0 16px 8px" }}>
+            {sendMessage.error.message}
+          </p>
+        )}
         {locationError && (
           <p className="field-error" role="alert" style={{ padding: "0 16px 8px" }}>
             {locationError}

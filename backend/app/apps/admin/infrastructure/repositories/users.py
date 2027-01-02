@@ -27,6 +27,7 @@ from app.apps.admin.infrastructure.models import AccountActionModel
 from app.apps.admin.infrastructure.repositories.conditions import (
     HIRED_VIA_OFFER,
     IS_COMPLETED,
+    IS_DELETED,
     IS_FROZEN,
     IS_HIRING,
     IS_STAFF,
@@ -71,7 +72,7 @@ class SqlAlchemyUserDirectoryRepository(UserDirectoryRepository):
         limit: int,
         offset: int,
     ) -> UserPage:
-        filters: list[ColumnElement[bool]] = []
+        filters: list[ColumnElement[bool]] = [~IS_DELETED]
         if query is not None:
             filters.append(_search_filter(query))
         if user_type is not None:

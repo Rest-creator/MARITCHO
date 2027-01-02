@@ -329,6 +329,11 @@ function responsesFor(who: Who): Record<string, Reply> {
     "GET workers/me/references": ok([]),
     "GET workers/me/work-photos": ok([]),
     [`GET workers/${EXPERT_ID}`]: ok(EXPERT_PROFILE),
+    [`GET workers/${WORKER.id}`]: ok({
+      ...EXPERT_PROFILE,
+      worker_id: WORKER.id,
+      display_name: "Tendai Moyo",
+    }),
     // Two-way reviews (ADR-011): what workers said about this job's client.
     "GET jobs/job-open-2/client-reviews": ok(CLIENT_REVIEWS),
     [`GET workers/${EXPERT_ID}/reviews`]: ok(CLIENT_REVIEWS),

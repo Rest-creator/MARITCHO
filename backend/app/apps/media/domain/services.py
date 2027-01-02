@@ -4,6 +4,7 @@ from pathlib import Path
 
 from app.apps.accounts.domain.entities import Person
 from app.apps.media.domain.entities import MediaFile
+from app.apps.media.domain.photo_metadata import without_metadata
 from app.apps.media.domain.repositories import MediaFileRepository, MediaStorage
 from app.core.exceptions import IntegrityConflictError, NotFoundError, ServiceUnavailableError
 from app.core.telemetry import logger
@@ -34,6 +35,7 @@ class UploadMediaUseCase:
         if existing is not None:
             return existing
 
+        content = without_metadata(content, content_type)
         media_id = uuid.uuid4()
         name = f"{media_id}{suffix}"
         try:

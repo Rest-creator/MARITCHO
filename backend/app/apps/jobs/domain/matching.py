@@ -6,7 +6,12 @@ from app.apps.jobs.domain.repositories import JobRepository
 from app.shared_kernel.enums import DistanceBandEnum, GradeEnum
 from app.shared_kernel.geo import BAND_RANK, classify_distance
 from app.shared_kernel.grading import GRADE_RANK
-from app.shared_kernel.ports import CommissionPort, SuburbLookupPort, WorkerMatchingProfilePort
+from app.shared_kernel.ports import (
+    BlockPort,
+    CommissionPort,
+    SuburbLookupPort,
+    WorkerMatchingProfilePort,
+)
 from app.shared_kernel.value_objects import WorkerServiceAreaSnapshot
 
 MAX_SUGGESTIONS = 3
@@ -45,11 +50,13 @@ class JobMatchingService:
         worker_profiles: WorkerMatchingProfilePort,
         suburbs: SuburbLookupPort,
         commission: CommissionPort,
+        blocks: BlockPort,
     ) -> None:
         self._jobs = jobs
         self._worker_profiles = worker_profiles
         self._suburbs = suburbs
         self._commission = commission
+        self._blocks = blocks
 
     async def find_top_candidates(
         self, job: Job, *, priority_worker_ids: set[uuid.UUID] | None = None
@@ -60,8 +67,9 @@ class JobMatchingService:
             return []
 
         busy_ids = await self._jobs.get_busy_worker_ids(worker_ids)
-        blocked_ids = await self._commission.get_blocked_ids(worker_ids)
-        available_ids = worker_ids - busy_ids - blocked_ids
+        owing_ids = await self._commission.get_blocked_ids(worker_ids)
+        blocked_ids = await self._blocks.blocked_with(job.buyer_id)
+        available_ids = worker_ids - busy_ids - owing_ids - blocked_ids
         if job.required_check is not None:
             checks = await self._worker_profiles.get_passed_checks(available_ids)
             available_ids = {

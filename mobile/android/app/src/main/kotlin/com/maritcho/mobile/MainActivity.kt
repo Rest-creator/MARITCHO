@@ -1,4 +1,4 @@
-package com.example.mobile
+package com.maritcho.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

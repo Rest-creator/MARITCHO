@@ -1,11 +1,35 @@
+import java.util.Base64
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The upload key for Google Play. Never in git: either android/key.properties, or the file named by
+// MARITCHO_KEY_PROPERTIES (tool/build_release.sh sets it).
+val uploadKey = Properties().apply {
+    val file = System.getenv("MARITCHO_KEY_PROPERTIES")?.let { File(it) } ?: rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+// A release without the key can never be updated, and one without the live address can't reach
+// any server. Both install fine, so they stop here instead.
+gradle.taskGraph.whenReady {
+    val isRelease = allTasks.any { it.project == project && it.name in listOf("packageRelease", "packageReleaseBundle") }
+    if (isRelease) {
+        if (uploadKey.isEmpty) throw GradleException("No upload key. Build with tool/build_release.sh.")
+        val defines = (project.findProperty("dart-defines") as String?).orEmpty().split(",")
+            .filter { it.isNotEmpty() }.map { String(Base64.getDecoder().decode(it)) }
+        if (defines.none { it.startsWith("API_BASE_URL=https://") }) {
+            throw GradleException("No live API_BASE_URL. Build with tool/build_release.sh.")
+        }
+    }
+}
+
 android {
-    namespace = "com.example.mobile"
+    namespace = "com.maritcho.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -15,8 +39,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.mobile"
+        // Fixed for good once Google Play has the first upload.
+        applicationId = "com.maritcho.mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +53,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (!uploadKey.isEmpty) {
+            create("upload") {
+                storeFile = file(uploadKey.getProperty("storeFile"))
+                storePassword = uploadKey.getProperty("storePassword")
+                keyAlias = uploadKey.getProperty("keyAlias")
+                keyPassword = uploadKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 }

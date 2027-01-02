@@ -10,7 +10,12 @@ interface PolicySection {
   heading: string;
   paragraphs: string[];
   bullets?: string[];
+  /** Shown as a link that starts an email. */
+  email?: string;
 }
+
+/** Google Play requires a contact address in the privacy policy. */
+const PRIVACY_CONTACT_EMAIL = "tinotendamupezeni@thuthuka.tech";
 
 const TERMS_SECTIONS: readonly PolicySection[] = [
   {
@@ -79,8 +84,10 @@ const TERMS_SECTIONS: readonly PolicySection[] = [
     heading: "8. Reporting Someone & Losing Your Account",
     paragraphs: [
       "From the moment someone is hired, the employer and the worker (or crew leader) can each report the other to Maritcho. Examples are not paying, paying less than agreed, not coming, taking money without doing the work, asking for more than agreed, or unsafe behaviour.",
+      "Anyone can also report a job post, a message, a profile or a photo that is offensive, unsafe or looks like a scam, and can block the person. Content like that is not allowed on Maritcho.",
     ],
     bullets: [
+      "When you block someone, you can no longer message or hire each other, and you don't see each other's jobs or profile in lists. We don't tell them. A job already booked carries on. You can unblock people on your Account page.",
       "We phone both people before we decide anything. Nobody is penalised only because they were reported.",
       "We can freeze the account of someone who breaks these terms. They are logged out and can no longer hire or find work on Maritcho.",
       "Reporting does not get money back. For money you are owed you may still need the police or the courts.",
@@ -126,7 +133,7 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
   {
     heading: "3. Photos, Media & Data Bundles",
     paragraphs: [
-      "To protect your privacy and save mobile data bundles, photos taken or selected in Maritcho are compressed on your device (≤1280 px JPEG) and stripped of embedded camera EXIF/GPS metadata before upload.",
+      "To protect your privacy and save mobile data bundles, photos taken or selected in Maritcho are made smaller on your device (≤1280 px JPEG), and hidden camera details such as the GPS position are removed before we store them.",
       "Job and chat photos use tap-to-load previews so your phone never downloads large images without your permission.",
     ],
   },
@@ -144,6 +151,25 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
       "Maritcho is built offline-first: recent jobs, messages, and your theme preference (Dark mode or White & Blue Light mode) are cached on your device so you can keep working when signal drops.",
       "You can update your name, suburb, travel reach, emergency contact, or verification documents at any time from your Account screen, or sign out to clear your active session.",
     ],
+  },
+  {
+    heading: "6. Deleting Your Account",
+    paragraphs: [
+      "You can delete your account in the app, under Account, or on the website at /delete-account. It happens at once and can't be undone. If you have a job that isn't finished, finish it first.",
+    ],
+    bullets: [
+      "What we erase: Your name, phone number, password, emergency contact, ID and police clearance, photos, messages, skills, references, and the addresses and descriptions of jobs you posted.",
+      "What stays: Finished jobs, reviews and commission records, under 'Former member', because they also belong to the other person or to our accounts.",
+      "If someone has reported you: We keep your name and phone number until the Maritcho team has decided that report, then erase them.",
+      "Backups: Copies of our database made before you deleted your account still contain your details until newer copies replace them.",
+    ],
+  },
+  {
+    heading: "7. Contact Us",
+    paragraphs: [
+      "For questions about your privacy or the information we keep about you, or if you need help deleting your account, email us:",
+    ],
+    email: PRIVACY_CONTACT_EMAIL,
   },
 ];
 
@@ -166,7 +192,7 @@ export function PolicyScreen({ title }: Props) {
         <Icon name="shieldCheck" size={20} />
         <span>
           {isPrivacy
-            ? "Your exact address and vetting documents stay private. Photos are compressed and stripped of camera GPS data on your phone."
+            ? "Your exact address and vetting documents stay private. The GPS position hidden in photos is removed before we store them."
             : "Clear pricing (Fixed, Negotiable, or Price after visit), payment directly between you, and fair work records for both employers and workers."}
         </span>
       </div>
@@ -201,6 +227,15 @@ export function PolicyScreen({ title }: Props) {
                   <li key={bullet}>{bullet}</li>
                 ))}
               </ul>
+            )}
+            {section.email && (
+              <a
+                href={`mailto:${section.email}`}
+                className="text-link"
+                style={{ overflowWrap: "anywhere" }}
+              >
+                {section.email}
+              </a>
             )}
           </section>
         ))}

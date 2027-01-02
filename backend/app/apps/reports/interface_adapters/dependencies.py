@@ -1,10 +1,21 @@
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.apps.accounts.infrastructure.repositories import SqlAlchemyPersonRepository
+from app.apps.accounts.interface_adapters.dependencies import get_person_repository
+from app.apps.jobs.infrastructure.repositories import (
+    SqlAlchemyJobOfferRepository,
+    SqlAlchemyJobRepository,
+)
+from app.apps.jobs.interface_adapters.dependencies import (
+    get_job_offer_repository,
+    get_job_repository,
+)
 from app.apps.reports.domain.services import (
     CloseReportUseCase,
     GetMyReportUseCase,
     ListReportsForStaffUseCase,
+    ReportContentUseCase,
     ReportPersonUseCase,
 )
 from app.apps.reports.infrastructure.repositories import (
@@ -33,6 +44,16 @@ def get_report_person_use_case(
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> ReportPersonUseCase:
     return ReportPersonUseCase(reports, contexts, uow)
+
+
+def get_report_content_use_case(
+    reports: SqlAlchemyPersonReportRepository = Depends(get_person_report_repository),
+    persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
+    jobs: SqlAlchemyJobRepository = Depends(get_job_repository),
+    offers: SqlAlchemyJobOfferRepository = Depends(get_job_offer_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> ReportContentUseCase:
+    return ReportContentUseCase(reports, persons, jobs, offers, uow)
 
 
 def get_my_report_use_case(

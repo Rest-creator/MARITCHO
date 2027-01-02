@@ -23,6 +23,7 @@ import { VettingCard } from "@/features/accounts/account/worker/VettingCard";
 import { WorkReachCard } from "@/features/accounts/account/worker/WorkReachCard";
 import { CommissionCard } from "@/features/billing/CommissionCard";
 import { PremiumCard } from "@/features/billing/PremiumCard";
+import { BlockedPeopleCard } from "@/features/safety/BlockedPeopleCard";
 import { useStanding, useWorkerVetting } from "@/features/workers/hooks";
 
 type Props = { tabBar: ReactNode };
@@ -90,6 +91,7 @@ export function AccountScreen({ tabBar }: Props) {
       )}
 
       <PersonalDetailsForm />
+      <BlockedPeopleCard />
       <ThemeCard />
 
       {/* Legal & Sign Out */}
@@ -106,6 +108,9 @@ export function AccountScreen({ tabBar }: Props) {
           <Icon name="logout" size={18} />
           Sign out
         </button>
+        <Link href="/delete-account" className="text-link" style={{ alignSelf: "center" }}>
+          Delete my account
+        </Link>
       </section>
 
       {gradeToCelebrate !== null && (

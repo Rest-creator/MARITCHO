@@ -117,6 +117,24 @@ class DatabaseHelper {
     }
   }
 
+  /// Queued work Maritcho doesn't have yet, waiting or refused.
+  Future<int> countUnsent() async {
+    final Database? db = await database;
+    if (db == null) return 0;
+    final List<Map<String, Object?>> rows = await db.rawQuery(
+      "SELECT COUNT(*) AS n FROM offline_queue WHERE status <> 'COMPLETED'",
+    );
+    return rows.first['n'] as int;
+  }
+
+  /// Forget everything kept for the person who was signed in.
+  Future<void> clear() async {
+    final Database? db = await database;
+    if (db == null) return;
+    await db.delete('cached_responses');
+    await db.delete('offline_queue');
+  }
+
   Future<String?> getCachedResponse(String cacheKey) async {
     try {
       final Database? db = await database;

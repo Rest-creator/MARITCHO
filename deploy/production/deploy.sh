@@ -180,9 +180,14 @@ echo "Deploying $MARICHO_GIT_REF (tag $MARICHO_IMAGE_TAG) on $MARICHO_VPS"
 echo "Pulling from $MARICHO_GIT_URL and building on the VPS"
 echo "=================================================="
 
-# Upload the built release APK to the VPS volume if present locally
-LOCAL_APK="$ROOT_DIR/mobile/build/app/outputs/flutter-apk/app-release.apk"
-if [ -f "$LOCAL_APK" ]; then
+# The app on the website changes only when asked for by name, e.g.
+#   MARICHO_APK=mobile/build/app/outputs/flutter-apk/app-release.apk deploy/production/deploy.sh
+# It used to upload any APK found in the checkout, including old test builds.
+LOCAL_APK="${MARICHO_APK:-}"
+if [ -z "$LOCAL_APK" ]; then
+    echo "The app on the website stays as it is (MARICHO_APK is not set)."
+else
+    "$ROOT_DIR/mobile/tool/check_release.sh" "$LOCAL_APK" --api "$MARICHO_PUBLIC_URL/api" --name Maritcho
     echo "=================================================="
     echo "Uploading release APK to VPS"
     echo "=================================================="

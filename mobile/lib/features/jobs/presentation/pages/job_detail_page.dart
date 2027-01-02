@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/network/api_config.dart';
 import '../../../../core/theme/app_notification.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/screen_shell.dart';
+import '../../../safety/data/models/person_target.dart';
+import '../../../safety/presentation/widgets/safety_button.dart';
 import '../../data/models/open_job.dart';
 import '../../data/repositories/jobs_repository.dart';
 import '../cubit/job_detail_cubit.dart';
@@ -86,7 +90,11 @@ class _JobDetailPageState extends State<JobDetailPage> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.share_outlined, color: Colors.white),
-                onPressed: () {
+                tooltip: 'Copy job link',
+                onPressed: () async {
+                  final Uri link = ApiConfig.webPage('/j/${widget.job.jobId}');
+                  await Clipboard.setData(ClipboardData(text: '$link'));
+                  if (!context.mounted) return;
                   AppNotification.show(
                     context,
                     message: 'Job link copied to clipboard',
@@ -460,7 +468,13 @@ class _JobDetailPageState extends State<JobDetailPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 16),
+                  SafetyButton(
+                    target: PersonTarget.client(jobId: widget.job.jobId),
+                    // Tells the list it came from to load again.
+                    onBlocked: () => Navigator.of(context).pop(true),
+                  ),
+                  const SizedBox(height: 14),
                 ],
               );
             },

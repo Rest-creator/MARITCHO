@@ -2,10 +2,11 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.apps.reports.domain.entities import (
     PersonReport,
+    ReportKindEnum,
     ReportOutcomeEnum,
     StaffReport,
 )
@@ -23,6 +24,27 @@ class PersonReportCreate(BaseModel):
     @classmethod
     def clean_details(cls, value: str | None) -> str | None:
         return strip_tags(value) if value is not None else value
+
+
+class ContentReportCreate(BaseModel):
+    """Someone's job post, message, or profile. With only `job_id`, it's about
+    the client who posted that job."""
+
+    person_id: uuid.UUID | None = None
+    job_id: uuid.UUID | None = None
+    reason: ReportReasonEnum
+    details: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("details")
+    @classmethod
+    def clean_details(cls, value: str | None) -> str | None:
+        return strip_tags(value) if value is not None else value
+
+    @model_validator(mode="after")
+    def names_someone(self) -> "ContentReportCreate":
+        if self.person_id is None and self.job_id is None:
+            raise ValueError("Give person_id, job_id or both")
+        return self
 
 
 class MyReportOut(BaseModel):
@@ -55,6 +77,7 @@ class ReportPersonOut(BaseModel):
 
 class StaffReportOut(BaseModel):
     id: uuid.UUID
+    kind: ReportKindEnum
     job_id: uuid.UUID | None
     crew_order_id: uuid.UUID | None
     reason: ReportReasonEnum
@@ -63,8 +86,8 @@ class StaffReportOut(BaseModel):
     closed_at: datetime | None
     outcome: ReportOutcomeEnum | None
     staff_note: str | None
-    trade: TradeEnum
-    suburb: str
+    trade: TradeEnum | None
+    suburb: str | None
     quote_amount: Decimal | None
     currency: CurrencyEnum | None
     reporter: ReportPersonOut
@@ -78,8 +101,9 @@ class StaffReportOut(BaseModel):
         report = row.report
         return cls(
             id=report.id,
-            job_id=report.work.job_id,
-            crew_order_id=report.work.crew_order_id,
+            kind=report.kind,
+            job_id=report.work.job_id if report.work else None,
+            crew_order_id=report.work.crew_order_id if report.work else None,
             reason=report.reason,
             details=report.details,
             created_at=report.created_at,

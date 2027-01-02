@@ -17,3 +17,8 @@ export function updateUserProfile(input: UpdateUserProfileInput): Promise<User> 
     schema: userSchema,
   });
 }
+
+/** Erases the signed-in person's account for good (ADR-018). */
+export function deleteMyAccount(password: string): Promise<void> {
+  return apiRequest("/users/me/delete", { method: "POST", body: { password } });
+}

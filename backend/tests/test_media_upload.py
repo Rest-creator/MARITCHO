@@ -5,7 +5,7 @@ import pytest
 from app.apps.media.infrastructure import storage as media_storage
 from tests.conftest import auth_headers
 
-JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"\xff\xd9"
+JPEG_BYTES = b"\xff\xd8\xff\xe0\x00\x42" + b"\x00" * 64 + b"\xff\xd9"
 
 
 @pytest.fixture

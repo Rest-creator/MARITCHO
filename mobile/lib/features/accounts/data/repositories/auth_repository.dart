@@ -11,7 +11,10 @@ class AuthRepository {
   final Dio _dio;
   final TokenStorage _tokenStorage;
 
-  AuthRepository(this._dio, this._tokenStorage);
+  /// Runs once the server has accepted someone, before any page loads.
+  final Future<void> Function(Person person)? _onSignedIn;
+
+  AuthRepository(this._dio, this._tokenStorage, {this._onSignedIn});
 
   static const Map<String, String> _mobileClient = <String, String>{
     'X-Maricho-Client': 'mobile',
@@ -94,8 +97,12 @@ class AuthRepository {
             options: Options(headers: _mobileClient),
           );
       final Map<String, dynamic> body = response.data!;
+      final Person person = Person.fromJson(
+        body['user'] as Map<String, dynamic>,
+      );
+      await _onSignedIn?.call(person);
       await _tokenStorage.saveToken(body['access_token'] as String);
-      return Ok(Person.fromJson(body['user'] as Map<String, dynamic>));
+      return Ok(person);
     } on DioException catch (error) {
       return Error(_failureFor(error));
     } on Object catch (error) {
