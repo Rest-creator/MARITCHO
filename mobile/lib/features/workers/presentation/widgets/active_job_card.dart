@@ -4,6 +4,8 @@ import 'package:mobile/core/sync/outbox_actions.dart';
 import 'package:mobile/core/sync/outbox_item.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/features/jobs/data/models/job.dart';
+import 'package:mobile/features/safety/data/models/person_target.dart';
+import 'package:mobile/features/safety/presentation/widgets/safety_button.dart';
 
 /// A hired job on My work: where it is, what's waiting to send, and what
 /// to do next — "I've arrived" (confirm the price) while booked, and
@@ -140,6 +142,13 @@ class ActiveJobCard extends StatelessWidget {
                   ),
                 ],
               ),
+            SafetyButton(
+              target: PersonTarget.client(
+                jobId: job.id,
+                personId: job.buyerId,
+                isHired: true,
+              ),
+            ),
           ],
         ),
       ),

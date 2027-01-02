@@ -9,6 +9,7 @@ import 'package:mobile/features/accounts/data/repositories/auth_repository.dart'
 import 'package:mobile/features/jobs/data/repositories/job_work_repository.dart';
 import 'package:mobile/features/jobs/data/repositories/jobs_repository.dart';
 import 'package:mobile/features/messaging/data/repositories/chat_repository.dart';
+import 'package:mobile/features/safety/data/repositories/safety_repository.dart';
 import 'package:mobile/features/suburbs/data/repositories/suburbs_repository.dart';
 import 'package:mobile/features/workers/data/repositories/work_screen_repository.dart';
 import 'package:mobile/features/workers/data/repositories/workers_repository.dart';
@@ -36,6 +37,7 @@ void main() {
         accountRepository: accountRepository,
         chatRepository: chatRepository,
         jobsRepository: jobsRepository,
+        safetyRepository: SafetyRepository(dio),
         suburbsRepository: suburbsRepository,
         workersRepository: workersRepository,
         workScreenRepository: WorkScreenRepository(dio, dbHelper),

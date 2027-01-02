@@ -6,6 +6,7 @@ import 'package:mobile/features/accounts/data/models/person.dart';
 import 'package:mobile/features/accounts/data/repositories/account_repository.dart';
 import 'package:mobile/features/accounts/presentation/cubit/account_cubit.dart';
 import 'package:mobile/features/accounts/presentation/cubit/account_state.dart';
+import 'package:mobile/features/safety/presentation/widgets/blocked_people_card.dart';
 
 class AccountPage extends StatelessWidget {
   final VoidCallback? onRoleSwitched;
@@ -142,6 +143,8 @@ class _AccountViewState extends State<_AccountView> {
                 ],
                 const SizedBox(height: 16),
                 _buildEmergencyContactCard(context, person),
+                const SizedBox(height: 16),
+                const BlockedPeopleCard(),
                 const SizedBox(height: 24),
               ],
             ),

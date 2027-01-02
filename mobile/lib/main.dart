@@ -19,6 +19,7 @@ import 'features/accounts/data/repositories/auth_repository.dart';
 import 'features/jobs/data/repositories/job_work_repository.dart';
 import 'features/jobs/data/repositories/jobs_repository.dart';
 import 'features/messaging/data/repositories/chat_repository.dart';
+import 'features/safety/data/repositories/safety_repository.dart';
 import 'features/suburbs/data/repositories/suburbs_repository.dart';
 import 'features/workers/data/repositories/work_screen_repository.dart';
 import 'features/workers/data/repositories/workers_repository.dart';
@@ -39,6 +40,7 @@ void main() {
   final accountRepository = AccountRepository(dio);
   final chatRepository = ChatRepository(dio);
   final jobsRepository = JobsRepository(dio, dbHelper);
+  final safetyRepository = SafetyRepository(dio);
   final suburbsRepository = SuburbsRepository(dio);
   final workersRepository = WorkersRepository(dio, dbHelper);
   final workScreenRepository = WorkScreenRepository(dio, dbHelper);
@@ -63,6 +65,7 @@ void main() {
       accountRepository: accountRepository,
       chatRepository: chatRepository,
       jobsRepository: jobsRepository,
+      safetyRepository: safetyRepository,
       suburbsRepository: suburbsRepository,
       workersRepository: workersRepository,
       workScreenRepository: workScreenRepository,
@@ -77,6 +80,7 @@ class MyApp extends StatelessWidget {
   final AccountRepository accountRepository;
   final ChatRepository chatRepository;
   final JobsRepository jobsRepository;
+  final SafetyRepository safetyRepository;
   final SuburbsRepository suburbsRepository;
   final WorkersRepository workersRepository;
   final WorkScreenRepository workScreenRepository;
@@ -89,6 +93,7 @@ class MyApp extends StatelessWidget {
     required this.accountRepository,
     required this.chatRepository,
     required this.jobsRepository,
+    required this.safetyRepository,
     required this.suburbsRepository,
     required this.workersRepository,
     required this.workScreenRepository,
@@ -104,6 +109,7 @@ class MyApp extends StatelessWidget {
         RepositoryProvider<AccountRepository>.value(value: accountRepository),
         RepositoryProvider<ChatRepository>.value(value: chatRepository),
         RepositoryProvider<JobsRepository>.value(value: jobsRepository),
+        RepositoryProvider<SafetyRepository>.value(value: safetyRepository),
         RepositoryProvider<SuburbsRepository>.value(value: suburbsRepository),
         RepositoryProvider<WorkersRepository>.value(value: workersRepository),
         RepositoryProvider<WorkScreenRepository>.value(
