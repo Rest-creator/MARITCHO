@@ -22,6 +22,7 @@ each other and are corrected as part of the work, so nobody has to rediscover a 
 - [System design](architecture/system_design.md), [database](architecture/database_schema_design.md),
   [schema.sql](architecture/schema.sql), [API](architecture/openapi.yaml)
 - [Engineering standards](engineering_standards.md)
+- [Releasing the app on Google Play](release/google-play.md)
 
 ## Decisions by topic
 
