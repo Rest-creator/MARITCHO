@@ -13,7 +13,7 @@ enum LegalPage {
 
   const LegalPage(this.path);
 
-  Uri get uri => Uri.parse(ApiConfig.baseUrl).resolve('/$path');
+  Uri get uri => ApiConfig.webPage('/$path');
 }
 
 Future<void> openLegalPage(BuildContext context, LegalPage page) async {

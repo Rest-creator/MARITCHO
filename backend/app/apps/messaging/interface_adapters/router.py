@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.apps.accounts.domain.entities import Person
 from app.apps.accounts.infrastructure.repositories import SqlAlchemyPersonRepository
 from app.apps.accounts.interface_adapters.dependencies import get_current_user
+from app.apps.blocks.infrastructure.repositories import SqlAlchemyBlockRepository
+from app.apps.blocks.interface_adapters.dependencies import get_block_repository
 from app.apps.jobs.domain.entities import JobStatusEnum
 from app.apps.jobs.infrastructure.repositories import (
     SqlAlchemyJobOfferRepository,
@@ -95,11 +97,14 @@ async def list_messages(
 async def get_unread_summary(
     current_user: Person = Depends(get_current_user),
     db: AsyncSession = Depends(get_db_session),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> list[ConversationUnread]:
     """Every conversation this user is in, newest activity first, with how
     many messages they haven't read. Drives the Messages badge and inbox."""
     with tracer.start_as_current_span("messaging.unread_summary") as span:
-        summary = await unread_summary(db, current_user.id)
+        summary = await unread_summary(
+            db, current_user.id, await blocks.blocked_with(current_user.id)
+        )
         span.set_attribute("messaging.conversations", len(summary))
         span.set_attribute("messaging.unread_total", sum(item.unread_count for item in summary))
         return summary
@@ -153,7 +158,9 @@ async def _socket_close_code(job_id: uuid.UUID, token: str) -> int | None:
             and user.acts_as(RoleEnum.WORKER)
             and job.status in (JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED)
         ):
-            is_party = user.id in await offers.get_for_job(job_id)
+            is_party = user.id in await offers.get_for_job(
+                job_id
+            ) and job.buyer_id not in await SqlAlchemyBlockRepository(session).blocked_with(user.id)
         if not is_party and not user.acts_as(RoleEnum.OPS):
             return _WS_FORBIDDEN
     return None
@@ -189,6 +196,11 @@ async def chat_socket(
     async def forward_messages() -> None:
         async for item in pubsub.listen():
             if item["type"] == "message":
+                # Checked again each time: a bidder may have been blocked, or lost
+                # the job, since this socket opened.
+                if (code := await _socket_close_code(job_id, token)) is not None:
+                    await websocket.close(code=code)
+                    return
                 await websocket.send_text(item["data"])
 
     async def wait_for_disconnect() -> None:

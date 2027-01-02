@@ -9,6 +9,7 @@ from app.apps.accounts.domain.deletion import AccountEraser
 from app.apps.accounts.domain.entities import DELETED_NAME, Person
 from app.apps.accounts.infrastructure.models import ActivityDayModel, PersonModel
 from app.apps.accounts.infrastructure.repositories import person_from_model
+from app.apps.blocks.infrastructure.models import PersonBlockModel
 from app.apps.crews.domain.entities import CREW_BUSY_STATUSES, CrewOrderStatusEnum
 from app.apps.crews.infrastructure.models import CrewMemberModel, CrewModel, CrewOrderModel
 from app.apps.jobs.domain.entities import JOB_UNDER_WAY_STATUSES, JobStatusEnum
@@ -102,6 +103,8 @@ class SqlAlchemyAccountEraser(AccountEraser):
             ServiceAreaModel.worker_id,
             WorkerVettingModel.worker_id,
             WorkerReferenceModel.worker_id,
+            PersonBlockModel.blocker_id,
+            PersonBlockModel.blocked_id,
         ):
             await self._db.execute(delete(owned.class_).where(owned == person_id))
         await self._db.execute(

@@ -14,13 +14,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.apps.reports.domain.entities import ReportOutcomeEnum
+from app.apps.reports.domain.entities import ReportKindEnum, ReportOutcomeEnum
 from app.core.database import Base
 from app.shared_kernel.enums import ReportReasonEnum
 
 
 class PersonReportModel(Base):
-    """One side of a job or crew job reporting the other (ADR-016)."""
+    """One side of a job or crew job reporting the other (ADR-016), or anyone
+    reporting what someone wrote, posted or showed (ADR-019)."""
 
     __tablename__ = "person_reports"
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
@@ -33,6 +34,12 @@ class PersonReportModel(Base):
     )
     subject_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("persons.id"), nullable=False, index=True
+    )
+    kind: Mapped[ReportKindEnum] = mapped_column(
+        Enum(ReportKindEnum, native_enum=False, length=10),
+        nullable=False,
+        default=ReportKindEnum.WORK,
+        server_default=ReportKindEnum.WORK.value,
     )
     reason: Mapped[ReportReasonEnum] = mapped_column(
         Enum(ReportReasonEnum, native_enum=False, length=20), nullable=False
@@ -53,7 +60,9 @@ class PersonReportModel(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "(job_id IS NULL) <> (crew_order_id IS NULL)", name="check_person_report_one_work"
+            "(kind = 'WORK' AND (job_id IS NULL) <> (crew_order_id IS NULL))"
+            " OR (kind = 'CONTENT' AND crew_order_id IS NULL)",
+            name="check_person_report_one_work",
         ),
         # One open report per person and job; another is possible once it's closed.
         Index(
@@ -61,7 +70,7 @@ class PersonReportModel(Base):
             "reporter_id",
             "job_id",
             unique=True,
-            postgresql_where=text("closed_at IS NULL"),
+            postgresql_where=text("closed_at IS NULL AND kind = 'WORK'"),
         ),
         Index(
             "uq_person_reports_open_crew_order",
@@ -70,5 +79,12 @@ class PersonReportModel(Base):
             "subject_id",
             unique=True,
             postgresql_where=text("closed_at IS NULL"),
+        ),
+        Index(
+            "uq_person_reports_open_content",
+            "reporter_id",
+            "subject_id",
+            unique=True,
+            postgresql_where=text("closed_at IS NULL AND kind = 'CONTENT'"),
         ),
     )

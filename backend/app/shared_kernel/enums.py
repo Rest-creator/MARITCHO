@@ -130,3 +130,6 @@ class ReportReasonEnum(str, enum.Enum):
     CHANGED_PRICE = "CHANGED_PRICE"
     UNSAFE = "UNSAFE"
     OTHER = "OTHER"
+    # About what someone wrote, posted or showed (ADR-019).
+    OFFENSIVE = "OFFENSIVE"
+    SCAM = "SCAM"

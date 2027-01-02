@@ -93,6 +93,11 @@ async def test_nothing_personal_is_left_and_shared_work_stays(
     await client.patch("/users/me", json={"next_of_kin_phone": KIN}, headers=me)
     chat = {"message_type": "TEXT", "body": f"I am {NAME}"}
     assert (await client.post(f"/jobs/{job_id}/messages", json=chat, headers=me)).status_code == 201
+    for blocker, blocked in ((worker, buyer), (buyer, worker)):
+        sent = await client.post(
+            "/blocks", json={"person_id": str(blocked.id)}, headers=auth_headers(blocker)
+        )
+        assert sent.status_code in (200, 201, 204), sent.text
     # A job they posted themselves, with their own address.
     await client.patch("/users/me", json={"role": "BUYER"}, headers=me)
     posted = await client.post(
@@ -126,6 +131,7 @@ async def test_nothing_personal_is_left_and_shared_work_stays(
     assert (job["status"], job["quote_amount"]) == ("COMPLETED", "50.00")
     # The work record can't be changed, but its photo is gone.
     assert (await client.get(photos[2], headers=theirs)).status_code == 404
+    assert await db_session.scalar(text("SELECT count(*) FROM person_blocks")) == 0
     about_client = (await client.get(f"/jobs/{job_id}/reviews", headers=theirs)).text
     assert "Good client" in about_client
     reviews = (await client.get(f"/clients/{buyer.id}/reviews", headers=theirs)).text

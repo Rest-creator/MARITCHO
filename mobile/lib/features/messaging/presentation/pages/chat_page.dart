@@ -5,10 +5,14 @@ import 'package:mobile/core/theme/app_notification.dart';
 import 'package:mobile/core/theme/app_theme.dart';
 import 'package:mobile/core/theme/screen_shell.dart';
 import 'package:mobile/features/accounts/data/repositories/account_repository.dart';
+import 'package:mobile/features/jobs/data/repositories/jobs_repository.dart';
 import 'package:mobile/features/messaging/data/repositories/chat_repository.dart';
 import 'package:mobile/features/messaging/presentation/cubit/chat_cubit.dart';
+import 'package:mobile/features/messaging/presentation/cubit/chat_people_cubit.dart';
 import 'package:mobile/features/messaging/presentation/cubit/chat_state.dart';
+import 'package:mobile/features/messaging/presentation/widgets/chat_safety_menu.dart';
 import 'package:mobile/features/messaging/presentation/widgets/message_bubble.dart';
+import 'package:mobile/features/workers/data/repositories/workers_repository.dart';
 
 /// Design 3 · Real-Time Chat (matching web ChatScreen).
 /// Polished with ScreenShell, ambient glows, quick action buttons,
@@ -21,13 +25,36 @@ class ChatPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (ctx) => ChatCubit(
-        chatRepository: ctx.read<ChatRepository>(),
-        accountRepository: ctx.read<AccountRepository>(),
-        jobId: jobId,
-      )..loadMessages(),
-      child: _ChatView(jobTitle: jobTitle),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<ChatCubit>(
+          create: (ctx) => ChatCubit(
+            chatRepository: ctx.read<ChatRepository>(),
+            accountRepository: ctx.read<AccountRepository>(),
+            jobId: jobId,
+          )..loadMessages(),
+        ),
+        BlocProvider<ChatPeopleCubit>(
+          create: (ctx) => ChatPeopleCubit(
+            jobsRepository: ctx.read<JobsRepository>(),
+            workersRepository: ctx.read<WorkersRepository>(),
+            jobId: jobId,
+          ),
+        ),
+      ],
+      child: BlocListener<ChatCubit, ChatState>(
+        // Once per load, not for every message sent.
+        listenWhen: (previous, current) =>
+            previous is ChatLoading && current is ChatLoaded,
+        listener: (context, state) {
+          if (state is! ChatLoaded) return;
+          context.read<ChatPeopleCubit>().load(
+            state.messages,
+            state.currentUserId,
+          );
+        },
+        child: _ChatView(jobTitle: jobTitle),
+      ),
     );
   }
 }
@@ -83,6 +110,9 @@ class _ChatViewState extends State<_ChatView> {
             ),
           ),
           actions: [
+            ChatSafetyMenu(
+              onBlocked: () => context.read<ChatCubit>().loadMessages(),
+            ),
             IconButton(
               icon: const Icon(Icons.refresh, color: Colors.white),
               onPressed: () => context.read<ChatCubit>().loadMessages(),
@@ -267,11 +297,11 @@ class _ChatViewState extends State<_ChatView> {
                           if (text.isEmpty) return;
                           _messageController.clear();
                           final cubit = context.read<ChatCubit>();
-                          final ok = await cubit.sendMessage(text);
-                          if (!ok && context.mounted) {
+                          final error = await cubit.sendMessage(text);
+                          if (error != null && context.mounted) {
                             AppNotification.show(
                               context,
-                              message: 'Could not deliver message',
+                              message: error,
                               type: NotificationType.error,
                             );
                           }

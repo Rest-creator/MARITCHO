@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.apps.accounts.interface_adapters.router import router as accounts_router
 from app.apps.billing.interface_adapters.router import router as billing_router
+from app.apps.blocks.interface_adapters.router import router as blocks_router
 from app.apps.crews.interface_adapters.router import (
     crew_orders_router,
     crews_router,
@@ -30,6 +31,7 @@ for _router in (
     directory_router,
     reviews_router,
     reports_router,
+    blocks_router,
     billing_router,
     suburbs_router,
     crews_router,

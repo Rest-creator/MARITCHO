@@ -11,4 +11,7 @@ class ApiConfig {
     // without an address (android/app/build.gradle.kts).
     defaultValue: kReleaseMode ? '' : 'http://10.0.2.2:3000/api',
   );
+
+  /// A page of the website, which is on the same site as the API.
+  static Uri webPage(String path) => Uri.parse(baseUrl).resolve(path);
 }

@@ -15,6 +15,7 @@ from app.apps.jobs.infrastructure.models import JobModel
 from app.apps.reports.domain.entities import (
     PersonReport,
     ReportContext,
+    ReportKindEnum,
     ReportOutcomeEnum,
     ReportPerson,
     StaffReport,
@@ -25,6 +26,7 @@ from app.apps.reports.domain.repositories import (
 )
 from app.apps.reports.infrastructure.models import PersonReportModel
 from app.core.exceptions import IntegrityConflictError
+from app.shared_kernel.enums import RoleEnum
 from app.shared_kernel.work import WorkRef
 
 # A MATCHED job can already carry a suggested worker who hasn't been hired.
@@ -47,7 +49,11 @@ def _is_about(work: WorkRef) -> ColumnElement[bool]:
 def _to_entity(model: PersonReportModel) -> PersonReport:
     return PersonReport(
         id=model.id,
-        work=WorkRef(job_id=model.job_id, crew_order_id=model.crew_order_id),
+        work=(
+            WorkRef(job_id=model.job_id, crew_order_id=model.crew_order_id)
+            if model.job_id or model.crew_order_id
+            else None
+        ),
         reporter_id=model.reporter_id,
         subject_id=model.subject_id,
         reason=model.reason,
@@ -56,6 +62,7 @@ def _to_entity(model: PersonReportModel) -> PersonReport:
         closed_at=model.closed_at,
         outcome=model.outcome,
         staff_note=model.staff_note,
+        kind=model.kind,
     )
 
 
@@ -79,8 +86,9 @@ class SqlAlchemyPersonReportRepository(PersonReportRepository):
         self._db.add(
             PersonReportModel(
                 id=report.id,
-                job_id=report.work.job_id,
-                crew_order_id=report.work.crew_order_id,
+                kind=report.kind,
+                job_id=report.work.job_id if report.work else None,
+                crew_order_id=report.work.crew_order_id if report.work else None,
                 reporter_id=report.reporter_id,
                 subject_id=report.subject_id,
                 reason=report.reason,
@@ -101,6 +109,7 @@ class SqlAlchemyPersonReportRepository(PersonReportRepository):
             select(PersonReportModel)
             .where(
                 _is_about(work),
+                PersonReportModel.kind == ReportKindEnum.WORK,
                 PersonReportModel.reporter_id == reporter_id,
                 PersonReportModel.subject_id == subject_id,
             )
@@ -179,7 +188,9 @@ class SqlAlchemyPersonReportRepository(PersonReportRepository):
                 currency=currency,
                 reporter=_person(reported_by),
                 subject=_subject_person(model, about),
-                is_subject_worker=buyer_id != about.id,
+                is_subject_worker=(
+                    buyer_id != about.id if buyer_id else about.role != RoleEnum.BUYER
+                ),
                 is_subject_frozen=about.frozen_at is not None,
                 upheld_before=upheld,
             )

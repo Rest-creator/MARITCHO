@@ -22,3 +22,16 @@ export function reportPerson(work: WorkRef, input: ReportPersonInput): Promise<M
     schema: myReportSchema,
   });
 }
+
+export interface ReportContentInput {
+  /** Left out for the client behind a job. */
+  person_id?: string;
+  job_id?: string;
+  reason: ReportReason;
+  details?: string;
+}
+
+/** Report a job post, a message or a profile; nobody has to be hired (ADR-019). */
+export function reportContent(input: ReportContentInput): Promise<MyReport> {
+  return apiRequest("/reports", { method: "POST", body: input, schema: myReportSchema });
+}

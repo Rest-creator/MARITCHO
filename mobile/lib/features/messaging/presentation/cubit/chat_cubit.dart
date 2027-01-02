@@ -39,9 +39,10 @@ class ChatCubit extends Cubit<ChatState> {
     );
   }
 
-  Future<bool> sendMessage(String text, {String? mediaUrl}) async {
+  /// Null once sent, or why it was not.
+  Future<String?> sendMessage(String text, {String? mediaUrl}) async {
     final currentState = state;
-    if (currentState is! ChatLoaded) return false;
+    if (currentState is! ChatLoaded) return 'Could not deliver message';
 
     emit(currentState.copyWith(isSending: true));
     final result = await chatRepository.sendMessage(
@@ -51,18 +52,18 @@ class ChatCubit extends Cubit<ChatState> {
       mediaUrl: mediaUrl,
     );
 
-    return result.fold<bool>(
+    return result.fold<String?>(
       onOk: (newMessage) {
         final List<ChatMessage> updated = [
           ...currentState.messages,
           newMessage,
         ];
         emit(currentState.copyWith(messages: updated, isSending: false));
-        return true;
+        return null;
       },
-      onError: (_) {
+      onError: (failure) {
         emit(currentState.copyWith(isSending: false));
-        return false;
+        return failure.message;
       },
     );
   }

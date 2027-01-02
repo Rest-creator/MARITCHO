@@ -41,6 +41,7 @@ from app.shared_kernel.enums import (
 )
 from app.shared_kernel.geo import BAND_RANK, classify_distance
 from app.shared_kernel.ports import (
+    BlockPort,
     PremiumPort,
     SuburbLookupPort,
     WorkerMatchingProfilePort,
@@ -111,11 +112,13 @@ class ListOpenJobsForWorkerUseCase:
         worker_profiles: WorkerMatchingProfilePort,
         suburbs: SuburbLookupPort,
         premium: PremiumPort,
+        blocks: BlockPort,
     ) -> None:
         self._jobs = jobs
         self._worker_profiles = worker_profiles
         self._suburbs = suburbs
         self._premium = premium
+        self._blocks = blocks
 
     async def execute(
         self,
@@ -162,10 +165,12 @@ class ListOpenJobsForWorkerUseCase:
         # offering on it is blocked downstream anyway (own_job_eligibility),
         # but surfacing it here would just be a dead end.
         checks = (await self._worker_profiles.get_passed_checks({worker_id})).get(worker_id, set())
+        blocked_ids = await self._blocks.blocked_with(worker_id)
         candidate_jobs = [
             job
             for job in candidate_jobs
             if job.buyer_id != worker_id
+            and job.buyer_id not in blocked_ids
             and (job.required_check is None or job.required_check in checks)
             and evaluate_job_eligibility(
                 job_trade=job.trade,
@@ -238,15 +243,20 @@ class SearchOpenJobsUseCase:
     search surfaced plumbing jobs they could open but never take."""
 
     def __init__(
-        self, jobs: JobRepository, worker_profiles: WorkerMatchingProfilePort | None = None
+        self,
+        jobs: JobRepository,
+        blocks: BlockPort,
+        worker_profiles: WorkerMatchingProfilePort | None = None,
     ) -> None:
         self._jobs = jobs
+        self._blocks = blocks
         self._worker_profiles = worker_profiles
 
     async def execute(
         self,
         query: str,
         *,
+        viewer_id: uuid.UUID,
         trade: TradeEnum | None = None,
         suburb: str | None = None,
         limit: int = 20,
@@ -281,8 +291,11 @@ class SearchOpenJobsUseCase:
             suburb=suburb,
             limit=limit,
         )
+        blocked_ids = await self._blocks.blocked_with(viewer_id)
         results: list[JobSearchResult] = []
         for job, sim in rows:
+            if job.buyer_id in blocked_ids:
+                continue
             if worker_skills is not None and (
                 job.buyer_id == worker_id
                 or (job.required_check is not None and job.required_check not in checks)

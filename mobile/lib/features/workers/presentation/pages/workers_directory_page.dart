@@ -260,9 +260,13 @@ class _WorkerCard extends StatelessWidget {
           ],
         ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () {
-          Navigator.of(context)
+        onTap: () async {
+          final Object? hasBlocked = await Navigator.of(context)
               .pushNamed('/worker-public-profile', arguments: worker.id);
+          if (!context.mounted) return;
+          if (hasBlocked == true) {
+            context.read<WorkersListCubit>().loadWorkers();
+          }
         },
       ),
     );

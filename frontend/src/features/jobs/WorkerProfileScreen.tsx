@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { BackButton } from "@/components/ui/BackButton";
@@ -25,6 +26,7 @@ import {
   isOpenStatus,
   matchExplanation,
 } from "@/features/jobs/job-helpers";
+import { SafetyButton } from "@/features/safety/SafetyButton";
 import { useWorkerProfile } from "@/features/workers/hooks";
 import { WorkPhotoGallery } from "@/features/workers/WorkPhotoGallery";
 
@@ -36,6 +38,7 @@ type Props = { jobId: string; workerId: string };
  * work from their public profile.
  */
 export function WorkerProfileScreen({ jobId, workerId }: Props) {
+  const router = useRouter();
   const job = useJob(jobId);
   const matches = useMatches(jobId, job.data ? isOpenStatus(job.data.status) : false);
   const workPhotos = useWorkerProfile(workerId).data?.work_photo_urls ?? [];
@@ -169,6 +172,11 @@ export function WorkerProfileScreen({ jobId, workerId }: Props) {
             <WorkPhotoGallery urls={workPhotos} label={`${title}'s completed work`} />
           </section>
         )}
+        <SafetyButton
+          target={{ about: "worker", personId: workerId, jobId }}
+          otherName={title}
+          onBlocked={() => router.push(`/employer/jobs/${jobId}`)}
+        />
       </main>
 
       <div className="action-bar">

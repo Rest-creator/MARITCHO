@@ -165,8 +165,14 @@ class _OpenJobCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: () =>
-              Navigator.of(context).pushNamed('/job-detail', arguments: job),
+          onTap: () async {
+            final Object? hasBlocked = await Navigator.of(context)
+                .pushNamed('/job-detail', arguments: job);
+            if (!context.mounted) return;
+            if (hasBlocked == true) {
+              context.read<WorkerHomeCubit>().loadOpenJobs();
+            }
+          },
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(

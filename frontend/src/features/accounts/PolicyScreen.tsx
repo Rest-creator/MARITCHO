@@ -79,8 +79,10 @@ const TERMS_SECTIONS: readonly PolicySection[] = [
     heading: "8. Reporting Someone & Losing Your Account",
     paragraphs: [
       "From the moment someone is hired, the employer and the worker (or crew leader) can each report the other to Maritcho. Examples are not paying, paying less than agreed, not coming, taking money without doing the work, asking for more than agreed, or unsafe behaviour.",
+      "Anyone can also report a job post, a message, a profile or a photo that is offensive, unsafe or looks like a scam, and can block the person. Content like that is not allowed on Maritcho.",
     ],
     bullets: [
+      "When you block someone, you can no longer message or hire each other, and you don't see each other's jobs or profile in lists. We don't tell them. A job already booked carries on. You can unblock people on your Account page.",
       "We phone both people before we decide anything. Nobody is penalised only because they were reported.",
       "We can freeze the account of someone who breaks these terms. They are logged out and can no longer hire or find work on Maritcho.",
       "Reporting does not get money back. For money you are owed you may still need the police or the courts.",

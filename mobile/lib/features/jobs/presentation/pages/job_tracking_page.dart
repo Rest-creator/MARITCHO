@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:mobile/core/theme/app_theme.dart';
+import 'package:mobile/features/safety/data/models/person_target.dart';
+import 'package:mobile/features/safety/presentation/widgets/safety_button.dart';
 
 import '../../data/models/job.dart';
 import '../../data/repositories/jobs_repository.dart';
@@ -234,6 +236,17 @@ class _JobTrackingViewState extends State<_JobTrackingView> {
                         'Maritcho ended this job before it was signed off.',
                       _ => 'The worker confirms the price on site. Pay them once the work is done. Pull down to check for the price.',
                     }),
+                  ],
+                  if (_job.workerId case final String workerId) ...[
+                    const SizedBox(height: 16),
+                    SafetyButton(
+                      target: PersonTarget.worker(
+                        personId: workerId,
+                        jobId: _job.id,
+                        name: 'the worker',
+                        isHired: true,
+                      ),
+                    ),
                   ],
                 ],
               ),

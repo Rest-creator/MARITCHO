@@ -62,6 +62,7 @@ const USER: AdminUserDetail = {
 
 const REPORT: StaffReport = {
   id: "r1",
+  kind: "WORK",
   reason: "TOOK_MONEY",
   details: "Paid $20 and nobody came back",
   created_at: "2026-12-30T08:00:00Z",
@@ -184,6 +185,29 @@ describe("ReportCard", () => {
       outcome: "UPHELD",
       note: "Worker admitted it",
     });
+  });
+});
+
+describe("ReportCard without a job", () => {
+  it("says it is about what someone wrote, and doesn't invent a trade or a side", () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <ReportCard
+          item={{
+            ...REPORT,
+            kind: "CONTENT",
+            reason: "OFFENSIVE",
+            trade: null,
+            suburb: null,
+            quote_amount: null,
+            currency: null,
+          }}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/not about a job/)).toBeInTheDocument();
+    expect(screen.getByText(/rude, hateful or indecent/)).toBeInTheDocument();
+    expect(screen.queryByText(/Reported by the/)).toBeNull();
   });
 });
 

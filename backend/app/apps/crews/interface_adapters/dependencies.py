@@ -8,6 +8,8 @@ from app.apps.billing.interface_adapters.dependencies import (
     get_commission_port,
     get_premium_port,
 )
+from app.apps.blocks.infrastructure.repositories import SqlAlchemyBlockRepository
+from app.apps.blocks.interface_adapters.dependencies import get_block_repository
 from app.apps.crews.domain.matching import CrewMatchingService
 from app.apps.crews.domain.services import (
     AcceptInvitationUseCase,
@@ -82,6 +84,7 @@ def get_crew_matching_service(
     db: AsyncSession = Depends(get_db_session),
     suburbs: SqlAlchemySuburbRepository = Depends(get_suburb_repository),
     commission: CommissionAdapter = Depends(get_commission_port),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> CrewMatchingService:
     worker_availability = get_job_repository(db)
     return CrewMatchingService(
@@ -92,6 +95,7 @@ def get_crew_matching_service(
         worker_availability,
         suburbs,
         commission,
+        blocks,
     )
 
 
@@ -124,8 +128,9 @@ def get_add_crew_member_use_case(
     persons: SqlAlchemyPersonRepository = Depends(get_person_repository),
     views: CrewViewBuilder = Depends(get_crew_view_builder),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> AddCrewMemberUseCase:
-    return AddCrewMemberUseCase(crews, members, persons, views, uow)
+    return AddCrewMemberUseCase(crews, members, persons, views, blocks, uow)
 
 
 def get_remove_crew_member_use_case(

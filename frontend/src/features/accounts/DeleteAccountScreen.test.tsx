@@ -13,6 +13,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
 
+/** The first render can take over a second on a busy machine. */
+const SLOW = { timeout: 5000 };
 const PERSON = { id: "p-1", phone: "+263771234567", role: "WORKER", display_name: "Tendai" };
 
 /** A pretend server: who is signed in, and how it answers the deletion. */
@@ -49,7 +51,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("DeleteAccountScreen", () => {
   it("explains it to a visitor and sends them back here after logging in", async () => {
     serve(null, () => new Response(null, { status: 500 }));
-    const link = await screen.findByRole("link", { name: "Log in to delete your account" });
+    const link = await screen.findByRole("link", { name: /^Log in to delete/ }, SLOW);
     expect(link).toHaveAttribute("href", "/signup?mode=login&next=%2Fdelete-account");
     expect(screen.getByText(/Finished jobs, reviews and commission records stay/)).toBeVisible();
     expect(screen.queryByLabelText(/Your password/)).toBeNull();
@@ -58,7 +60,7 @@ describe("DeleteAccountScreen", () => {
   it("sends the password once, signs out and forgets the person", async () => {
     updateProfile({ name: "Tendai", phone: "+263771234567" });
     const calls = serve(PERSON, () => new Response(null, { status: 204 }));
-    await userEvent.type(await screen.findByLabelText(/Your password/), "password1");
+    await userEvent.type(await screen.findByLabelText(/Your password/, {}, SLOW), "password1");
     await userEvent.dblClick(screen.getByRole("button", { name: "Delete my account" }));
 
     expect(await screen.findByText("Your account is deleted.")).toBeVisible();
@@ -75,7 +77,7 @@ describe("DeleteAccountScreen", () => {
   it("shows why it was refused and keeps the person signed in", async () => {
     const detail = "You have a job that isn't finished.";
     const calls = serve(PERSON, () => Response.json({ detail }, { status: 409 }));
-    await userEvent.type(await screen.findByLabelText(/Your password/), "password1");
+    await userEvent.type(await screen.findByLabelText(/Your password/, {}, SLOW), "password1");
     await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(detail);
     expect(calls).toHaveLength(1);

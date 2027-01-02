@@ -12,6 +12,15 @@ import { PersonLine } from "@/features/admin/shared/PersonLine";
 
 type Props = { item: StaffReport };
 
+function aboutWhat(item: StaffReport): string {
+  if (item.trade === null) return "About what they wrote or showed, not about a job";
+  const job = `${tradeLabel(item.trade)} in ${item.suburb ?? "an unknown suburb"}`;
+  if (item.kind === "CONTENT") return `About what they wrote or showed: ${job}`;
+  return item.quote_amount !== null && item.currency !== null
+    ? `${job}, agreed price ${formatMoney(item.quote_amount, item.currency)}`
+    : `${job}, no price agreed yet`;
+}
+
 /** One person reported by the other side of a job: phone both, then record what you found. */
 export function ReportCard({ item }: Props) {
   const decision = useDecision(`/ops/reports/${encodeURIComponent(item.id)}/close`);
@@ -29,14 +38,14 @@ export function ReportCard({ item }: Props) {
         <span className="meta">{formatFullDate(item.created_at)}</span>
       </div>
       {item.details !== null && <p>{item.details}</p>}
-      <p className="meta">
-        {tradeLabel(item.trade)} in {item.suburb}
-        {item.quote_amount !== null && item.currency !== null
-          ? `, agreed price ${formatMoney(item.quote_amount, item.currency)}`
-          : ", no price agreed yet"}
-      </p>
+      <p className="meta">{aboutWhat(item)}</p>
       <PersonLine
-        role={`Reported by the ${item.is_subject_worker ? "client" : "worker"}`}
+        role={
+          // Anyone can report a post or a profile, so their side isn't known.
+          item.kind === "CONTENT"
+            ? "Reported by"
+            : `Reported by the ${item.is_subject_worker ? "client" : "worker"}`
+        }
         id={item.reporter.id}
         name={item.reporter.name}
         phone={item.reporter.phone}

@@ -16,12 +16,14 @@ class PersonReportRepository(ABC):
     @abstractmethod
     async def add(self, report: PersonReport) -> None:
         """Stages only. A second open report by the same person about the same
-        work surfaces as IntegrityConflictError on commit."""
+        work, or about what the same person wrote, surfaces as
+        IntegrityConflictError."""
 
     @abstractmethod
     async def latest_by(
         self, work: WorkRef, reporter_id: uuid.UUID, subject_id: uuid.UUID
-    ) -> PersonReport | None: ...
+    ) -> PersonReport | None:
+        """Only reports about hired work, not about what someone wrote."""
 
     @abstractmethod
     async def list_open(self, *, limit: int, offset: int) -> Sequence[StaffReport]:

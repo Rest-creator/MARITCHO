@@ -56,6 +56,7 @@ APP_TABLES = [
     "skills",
     "persons",
     "person_reports",
+    "person_blocks",
     "reviews",
     "media_files",
     "account_actions",
