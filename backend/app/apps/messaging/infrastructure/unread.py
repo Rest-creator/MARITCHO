@@ -37,18 +37,22 @@ def _preview(message_type: str, body: str | None) -> str:
     )
 
 
-async def unread_summary(db: AsyncSession, user_id: uuid.UUID) -> list[ConversationUnread]:
+async def unread_summary(
+    db: AsyncSession, user_id: uuid.UUID, blocked_ids: set[uuid.UUID]
+) -> list[ConversationUnread]:
     """Conversations with at least one message, newest activity first.
 
     A user is in a conversation as the job's buyer, its booked worker, or a
     worker with an offer on it *while the job is still open for offers*
     (same rule as messaging's _require_job_party): once someone else is
-    booked, a losing bidder must not see counts or previews."""
+    booked, a losing bidder must not see counts or previews. Nor must a
+    bidder in `blocked_ids` with the client (ADR-019)."""
     is_party = or_(
         JobModel.buyer_id == user_id,
         JobModel.worker_id == user_id,
         and_(
             JobModel.status.in_([JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED]),
+            JobModel.buyer_id.not_in(blocked_ids),
             exists().where(
                 and_(JobOfferModel.job_id == JobModel.id, JobOfferModel.worker_id == user_id)
             ),

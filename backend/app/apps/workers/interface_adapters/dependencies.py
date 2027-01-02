@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.apps.accounts.infrastructure.repositories import SqlAlchemyPersonRepository
 from app.apps.accounts.interface_adapters.dependencies import get_person_repository
+from app.apps.blocks.infrastructure.repositories import SqlAlchemyBlockRepository
+from app.apps.blocks.interface_adapters.dependencies import get_block_repository
 from app.apps.suburbs.infrastructure.repositories import SqlAlchemySuburbRepository
 from app.apps.suburbs.interface_adapters.dependencies import get_suburb_repository
 from app.apps.workers.domain.services import (
@@ -263,13 +265,15 @@ def get_worker_directory_repository(
 def get_list_nearby_workers_use_case(
     directory: SqlAlchemyWorkerDirectoryRepository = Depends(get_worker_directory_repository),
     suburbs: SqlAlchemySuburbRepository = Depends(get_suburb_repository),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> ListNearbyWorkersUseCase:
-    return ListNearbyWorkersUseCase(directory, suburbs)
+    return ListNearbyWorkersUseCase(directory, suburbs, blocks)
 
 
 def get_worker_public_profile_use_case(
     directory: SqlAlchemyWorkerDirectoryRepository = Depends(get_worker_directory_repository),
     suburbs: SqlAlchemySuburbRepository = Depends(get_suburb_repository),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> GetWorkerPublicProfileUseCase:
-    return GetWorkerPublicProfileUseCase(directory, suburbs)
+    return GetWorkerPublicProfileUseCase(directory, suburbs, blocks)
 

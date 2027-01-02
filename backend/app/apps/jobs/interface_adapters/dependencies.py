@@ -8,6 +8,8 @@ from app.apps.billing.interface_adapters.dependencies import (
     get_commission_port,
     get_premium_port,
 )
+from app.apps.blocks.infrastructure.repositories import SqlAlchemyBlockRepository
+from app.apps.blocks.interface_adapters.dependencies import get_block_repository
 from app.apps.jobs.domain.matching import JobMatchingService
 from app.apps.jobs.domain.services import (
     BookJobUseCase,
@@ -93,8 +95,9 @@ def get_job_matching_service(
     worker_profiles: WorkerMatchingProfileAdapter = Depends(get_worker_matching_profile_port),
     suburbs: SqlAlchemySuburbRepository = Depends(get_suburb_repository),
     commission: CommissionAdapter = Depends(get_commission_port),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> JobMatchingService:
-    return JobMatchingService(jobs, worker_profiles, suburbs, commission)
+    return JobMatchingService(jobs, worker_profiles, suburbs, commission, blocks)
 
 
 def get_recompute_worker_standing_use_case(
@@ -137,8 +140,9 @@ def get_get_job_share_summary_use_case(
 def get_get_job_use_case(
     jobs: SqlAlchemyJobRepository = Depends(get_job_repository),
     offers: SqlAlchemyJobOfferRepository = Depends(get_job_offer_repository),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> GetJobUseCase:
-    return GetJobUseCase(jobs, offers)
+    return GetJobUseCase(jobs, blocks, offers)
 
 
 def get_list_my_jobs_use_case(
@@ -175,15 +179,17 @@ def get_list_open_jobs_use_case(
     worker_profiles: WorkerMatchingProfileAdapter = Depends(get_worker_matching_profile_port),
     suburbs: SqlAlchemySuburbRepository = Depends(get_suburb_repository),
     premium: PremiumAdapter = Depends(get_premium_port),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> ListOpenJobsForWorkerUseCase:
-    return ListOpenJobsForWorkerUseCase(jobs, worker_profiles, suburbs, premium)
+    return ListOpenJobsForWorkerUseCase(jobs, worker_profiles, suburbs, premium, blocks)
 
 
 def get_search_open_jobs_use_case(
     jobs: SqlAlchemyJobRepository = Depends(get_job_repository),
     worker_profiles: WorkerMatchingProfileAdapter = Depends(get_worker_matching_profile_port),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> SearchOpenJobsUseCase:
-    return SearchOpenJobsUseCase(jobs, worker_profiles)
+    return SearchOpenJobsUseCase(jobs, blocks, worker_profiles)
 
 
 def get_check_job_eligibility_use_case(
@@ -199,8 +205,9 @@ def get_submit_job_offer_use_case(
     offers: SqlAlchemyJobOfferRepository = Depends(get_job_offer_repository),
     commission: CommissionAdapter = Depends(get_commission_port),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> SubmitJobOfferUseCase:
-    return SubmitJobOfferUseCase(jobs, worker_profiles, offers, commission, uow)
+    return SubmitJobOfferUseCase(jobs, worker_profiles, offers, commission, blocks, uow)
 
 
 def get_book_job_use_case(
@@ -209,8 +216,9 @@ def get_book_job_use_case(
     worker_profiles: WorkerMatchingProfileAdapter = Depends(get_worker_matching_profile_port),
     commission: CommissionAdapter = Depends(get_commission_port),
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+    blocks: SqlAlchemyBlockRepository = Depends(get_block_repository),
 ) -> BookJobUseCase:
-    return BookJobUseCase(jobs, persons, worker_profiles, commission, uow)
+    return BookJobUseCase(jobs, persons, worker_profiles, commission, blocks, uow)
 
 
 def get_submit_quote_use_case(

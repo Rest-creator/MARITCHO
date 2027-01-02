@@ -26,20 +26,24 @@ from app.shared_kernel.enums import (
 )
 from app.shared_kernel.geo import BAND_RANK, classify_distance
 from app.shared_kernel.grading import GRADE_RANK
-from app.shared_kernel.ports import SuburbLookupPort
+from app.shared_kernel.ports import BlockPort, SuburbLookupPort
 
 
 class ListNearbyWorkersUseCase:
     """List workers for the employer directory, ranked by closeness to the
     origin suburb, availability, standing grade, and completed jobs."""
 
-    def __init__(self, directory: WorkerDirectoryRepository, suburbs: SuburbLookupPort) -> None:
+    def __init__(
+        self, directory: WorkerDirectoryRepository, suburbs: SuburbLookupPort, blocks: BlockPort
+    ) -> None:
         self._directory = directory
         self._suburbs = suburbs
+        self._blocks = blocks
 
     async def execute(
         self,
         *,
+        viewer_id: uuid.UUID,
         suburb: str | None = None,
         trade: TradeEnum | None = None,
         query: str | None = None,
@@ -49,6 +53,8 @@ class ListNearbyWorkersUseCase:
         cleaned_query = (query or "").strip()
         query_vec = embed_text(cleaned_query, trade=trade, suburb=suburb) if cleaned_query else None
         rows = await self._directory.list_workers(trade=trade, query_embedding=query_vec)
+        blocked_ids = await self._blocks.blocked_with(viewer_id)
+        rows = [row for row in rows if row[0].worker_id not in blocked_ids]
         if not rows:
             return []
 
@@ -162,17 +168,23 @@ class ListNearbyWorkersUseCase:
 
 
 class GetWorkerPublicProfileUseCase:
-    def __init__(self, directory: WorkerDirectoryRepository, suburbs: SuburbLookupPort) -> None:
+    def __init__(
+        self, directory: WorkerDirectoryRepository, suburbs: SuburbLookupPort, blocks: BlockPort
+    ) -> None:
         self._directory = directory
         self._suburbs = suburbs
+        self._blocks = blocks
 
     async def execute(
-        self, worker_id: uuid.UUID, *, suburb: str | None = None
+        self, worker_id: uuid.UUID, *, viewer_id: uuid.UUID, suburb: str | None = None
     ) -> WorkerPublicProfile:
         found = await self._directory.get_public_profile(worker_id)
         if found is None:
             raise NotFoundError("Worker not found")
         profile, areas = found
+        # Still readable, like a frozen account: a job they share links here.
+        if worker_id in await self._blocks.blocked_with(viewer_id):
+            profile.is_available = False
         origin = (suburb or "").strip() or None
         if origin is not None and areas:
             suburb_names = {origin} | {area_suburb for area_suburb, _ in areas}

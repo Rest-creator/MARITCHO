@@ -11,6 +11,14 @@ ABOUT_WORKER = frozenset(
         ReportReasonEnum.OTHER,
     }
 )
+ABOUT_CONTENT = frozenset(
+    {
+        ReportReasonEnum.OFFENSIVE,
+        ReportReasonEnum.SCAM,
+        ReportReasonEnum.UNSAFE,
+        ReportReasonEnum.OTHER,
+    }
+)
 ABOUT_CLIENT = frozenset(
     {
         ReportReasonEnum.DIDNT_PAY,

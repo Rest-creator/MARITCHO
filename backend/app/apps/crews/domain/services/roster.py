@@ -12,7 +12,7 @@ from app.core.exceptions import (
 )
 from app.shared_kernel.clock import utcnow
 from app.shared_kernel.enums import RoleEnum
-from app.shared_kernel.ports import WorkerMatchingProfilePort
+from app.shared_kernel.ports import BlockPort, WorkerMatchingProfilePort
 from app.shared_kernel.unit_of_work import UnitOfWork
 
 
@@ -93,11 +93,13 @@ class AddCrewMemberUseCase:
         members: CrewMemberRepository,
         persons: PersonRepository,
         views: CrewViewBuilder,
+        blocks: BlockPort,
         uow: UnitOfWork,
     ) -> None:
         self._crews = crews
         self._members = members
         self._persons = persons
+        self._blocks = blocks
         self._views = views
         self._uow = uow
 
@@ -110,7 +112,12 @@ class AddCrewMemberUseCase:
             worker = await self._persons.get_by_id(worker_id)
         elif phone is not None:
             worker = await self._persons.get_by_phone(phone)
-        if worker is None or worker.is_frozen or not worker.acts_as(RoleEnum.WORKER):
+        if (
+            worker is None
+            or worker.is_frozen
+            or not worker.acts_as(RoleEnum.WORKER)
+            or worker.id in await self._blocks.blocked_with(lead_id)
+        ):
             raise ValidationConflictError("No worker account found. Ask them to sign up first.")
 
         # Inviting yourself (after leaving your own crew) needs no answer.

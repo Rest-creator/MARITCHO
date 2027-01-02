@@ -180,6 +180,7 @@ async def search_open_jobs(
         span.set_attribute("search.restricted_to_skills", is_worker)
         results = await use_case.execute(
             q,
+            viewer_id=current_user.id,
             trade=trade,
             suburb=suburb,
             limit=limit,

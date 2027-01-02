@@ -18,6 +18,7 @@ from app.core.exceptions import (
 from app.shared_kernel.enums import (
     RoleEnum,
 )
+from app.shared_kernel.ports import BlockPort
 
 
 class GetJobShareSummaryUseCase:
@@ -48,8 +49,11 @@ class GetJobShareSummaryUseCase:
 
 
 class GetJobUseCase:
-    def __init__(self, jobs: JobRepository, offers: JobOfferRepository | None = None) -> None:
+    def __init__(
+        self, jobs: JobRepository, blocks: BlockPort, offers: JobOfferRepository | None = None
+    ) -> None:
         self._jobs = jobs
+        self._blocks = blocks
         self._offers = offers
 
     async def execute(
@@ -70,7 +74,10 @@ class GetJobUseCase:
                 and job.status in OFFER_GRANTS_PARTY_STATUSES
             ):
                 job_offers = await self._offers.get_for_job(job_id)
-                has_offer = current_user_id in job_offers
+                has_offer = (
+                    current_user_id in job_offers
+                    and job.buyer_id not in await self._blocks.blocked_with(current_user_id)
+                )
             if not has_offer:
                 raise ForbiddenError("Not permitted to view this job")
             # Keep exact location hidden until the worker is booked (ADR-004).
