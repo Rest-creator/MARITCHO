@@ -2,6 +2,7 @@
 
 import asyncio
 import uuid
+from typing import Any, cast
 
 import pytest
 
@@ -352,8 +353,9 @@ async def test_an_open_chat_closes_for_a_bidder_who_gets_blocked(client, buyer, 
     job_id = await _post_job(client, buyer)
     await _offer(client, worker, job_id)
     phone, channel = _OpenSocket(), _Channel()
+    socket, redis = cast(Any, phone), cast(Any, channel)
     token = create_access_token(data={"sub": worker.phone})
-    chat = asyncio.create_task(chat_socket(phone, uuid.UUID(job_id), token, channel))
+    chat = asyncio.create_task(chat_socket(socket, uuid.UUID(job_id), token, redis))
 
     channel.messages.put_nowait("before")
     assert await asyncio.wait_for(phone.received.get(), 5) == "before"
