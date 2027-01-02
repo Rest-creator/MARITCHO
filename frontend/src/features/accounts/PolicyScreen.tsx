@@ -10,7 +10,12 @@ interface PolicySection {
   heading: string;
   paragraphs: string[];
   bullets?: string[];
+  /** Shown as a link that starts an email. */
+  email?: string;
 }
+
+/** Google Play requires a contact address in the privacy policy. */
+const PRIVACY_CONTACT_EMAIL = "tinotendamupezeni@thuthuka.tech";
 
 const TERMS_SECTIONS: readonly PolicySection[] = [
   {
@@ -159,6 +164,13 @@ const PRIVACY_SECTIONS: readonly PolicySection[] = [
       "Backups: Copies of our database made before you deleted your account still contain your details until newer copies replace them.",
     ],
   },
+  {
+    heading: "7. Contact Us",
+    paragraphs: [
+      "For questions about your privacy or the information we keep about you, or if you need help deleting your account, email us:",
+    ],
+    email: PRIVACY_CONTACT_EMAIL,
+  },
 ];
 
 /** Terms and Conditions & Privacy Policy screen. */
@@ -215,6 +227,15 @@ export function PolicyScreen({ title }: Props) {
                   <li key={bullet}>{bullet}</li>
                 ))}
               </ul>
+            )}
+            {section.email && (
+              <a
+                href={`mailto:${section.email}`}
+                className="text-link"
+                style={{ overflowWrap: "anywhere" }}
+              >
+                {section.email}
+              </a>
             )}
           </section>
         ))}

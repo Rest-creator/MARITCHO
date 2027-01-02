@@ -54,7 +54,7 @@ Full description:
 ## Forms
 | Form | Answer |
 | :--- | :--- |
-| Privacy policy | `https://maricho.restk.tech/privacy`. **Needs a contact address first** |
+| Privacy policy | `https://maricho.restk.tech/privacy`. The contact address is in its last section |
 | Delete account link | `https://maricho.restk.tech/delete-account` |
 | Ads | No |
 | Sign-in details for reviewers | One client and one worker account on the live site. Put the passwords only in the Play Console |
