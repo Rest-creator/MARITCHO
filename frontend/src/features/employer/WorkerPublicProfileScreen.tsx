@@ -17,9 +17,11 @@ import {
 } from "@/core/format/format";
 import { tradeIcon, tradeLabel } from "@/core/format/trades";
 import { useLocalProfile } from "@/core/session/profile-store";
+import { useSession } from "@/core/session/SessionProvider";
 import { candidateTitle } from "@/features/jobs/job-helpers";
 import { useWorkerReviews } from "@/features/reviews/hooks";
 import { ReviewList } from "@/features/reviews/ReviewList";
+import { SafetyButton } from "@/features/safety/SafetyButton";
 import { useWorkerProfile } from "@/features/workers/hooks";
 import { WorkPhotoGallery } from "@/features/workers/WorkPhotoGallery";
 
@@ -30,6 +32,7 @@ type Props = {
 
 /** Public worker profile opened from the Employer Workers directory. */
 export function WorkerPublicProfileScreen({ workerId, initialSuburb }: Props) {
+  const { user } = useSession();
   const localProfile = useLocalProfile();
   const originSuburb =
     initialSuburb?.trim() || localProfile.lastSuburb || localProfile.homeSuburb || "";
@@ -214,6 +217,9 @@ export function WorkerPublicProfileScreen({ workerId, initialSuburb }: Props) {
         )}
 
         {reviews.data && <ReviewList page={reviews.data} title="What clients say" />}
+        {user?.id !== workerId && (
+          <SafetyButton target={{ about: "worker", personId: workerId }} otherName={title} />
+        )}
       </main>
 
       <div className="action-bar">

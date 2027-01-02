@@ -12,6 +12,9 @@ export const reportReasonSchema = z.enum([
   "CHANGED_PRICE",
   "UNSAFE",
   "OTHER",
+  // About what someone wrote, posted or showed (ADR-019).
+  "OFFENSIVE",
+  "SCAM",
 ]);
 
 /** The signed-in person's own report; what staff decide isn't included. */

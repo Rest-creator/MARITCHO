@@ -17,6 +17,7 @@ import { useMyBilling } from "@/features/billing/hooks";
 import { useJobEligibility, useMyOffers, useOpenJobs, useSubmitOffer } from "@/features/jobs/hooks";
 import { counterOfferChips, resolvePricingMode, splitTiming } from "@/features/jobs/job-helpers";
 import { ClientRatingLine } from "@/features/reviews/ClientRatingLine";
+import { SafetyButton } from "@/features/safety/SafetyButton";
 import { ShareJobButton } from "@/features/jobs/ShareJobButton";
 import { parseAmount } from "@/core/format/money-input";
 
@@ -298,6 +299,11 @@ export function JobDetailScreen({ jobId }: Props) {
             )}
           </>
         )}
+        <SafetyButton
+          target={{ about: "client", jobId }}
+          otherName="the client"
+          onBlocked={() => router.push("/worker")}
+        />
       </form>
     </Screen>
   );

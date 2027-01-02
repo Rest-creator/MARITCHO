@@ -11,6 +11,7 @@ export * from "@/core/api/schemas/enums";
 export * from "@/core/api/schemas/jobs";
 export * from "@/core/api/schemas/messaging";
 export * from "@/core/api/schemas/payments";
+export * from "@/core/api/schemas/blocks";
 export * from "@/core/api/schemas/reports";
 export { normalizeIsoDate } from "@/core/api/schemas/primitives";
 export * from "@/core/api/schemas/reviews";

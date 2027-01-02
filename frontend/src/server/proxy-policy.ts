@@ -13,6 +13,9 @@ const CUSTOMER_PATHS: ReadonlySet<string> = new Set([
   // Two-way reviews (ADR-011).
   "reviews",
   "clients",
+  // Report what someone wrote, and block them (ADR-019).
+  "reports",
+  "blocks",
   // Commission and Premium (ADR-017).
   "billing",
   // Unread counts for the message badges.

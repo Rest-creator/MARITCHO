@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { queryKeys } from "@/core/query/keys";
+import { SessionProvider } from "@/core/session/SessionProvider";
 import { WorkerPublicProfileScreen } from "@/features/employer/WorkerPublicProfileScreen";
 import { WorkersScreen } from "@/features/employer/WorkersScreen";
 
@@ -106,7 +107,9 @@ describe("WorkersScreen & WorkerPublicProfileScreen", () => {
 
     render(
       <QueryClientProvider client={client}>
-        <WorkerPublicProfileScreen workerId="w-1" initialSuburb="Hillside" />
+        <SessionProvider>
+          <WorkerPublicProfileScreen workerId="w-1" initialSuburb="Hillside" />
+        </SessionProvider>
       </QueryClientProvider>,
     );
 

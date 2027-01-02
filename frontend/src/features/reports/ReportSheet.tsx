@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { Sheet } from "@/components/ui/Sheet";
 import { ErrorState, Skeleton } from "@/components/ui/States";
@@ -9,6 +9,7 @@ import type { WorkRef } from "@/core/api/work";
 import { formatShortDate } from "@/core/format/format";
 import { REPORT_REASON_LABEL } from "@/core/format/report-reasons";
 import { useMyReport, useReportPerson } from "@/features/reports/hooks";
+import { ReasonPicker } from "@/features/reports/ReasonPicker";
 
 export type ReportAbout = "worker" | "client";
 
@@ -31,7 +32,6 @@ export function ReportSheet({ work, about, otherName, personId, onClose }: Props
   const report = useReportPerson(work, personId);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
-  const detailsId = useId();
   const needsWords = reason === "OTHER" && details.trim() === "";
   const canSend = reason !== null && !needsWords && !report.isPending;
   const isOpenReport = existing.data ? !existing.data.is_closed : false;
@@ -83,33 +83,13 @@ export function ReportSheet({ work, about, otherName, personId, onClose }: Props
               We&apos;ve dealt with your last report. You can send another if it happened again.
             </p>
           )}
-          <div className="stack" role="radiogroup" aria-label="What happened?" style={{ gap: 8 }}>
-            {REASONS[about].map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={reason === value}
-                className={reason === value ? "btn btn--block btn--soft" : "btn btn--block"}
-                onClick={() => setReason(value)}
-              >
-                {REPORT_REASON_LABEL[value]}
-              </button>
-            ))}
-          </div>
-          <div className="field">
-            <label htmlFor={detailsId} className="field__label">
-              {reason === "OTHER" ? "What happened?" : "Anything to add? (optional)"}
-            </label>
-            <textarea
-              id={detailsId}
-              className="textarea"
-              rows={2}
-              maxLength={1000}
-              value={details}
-              onChange={(event) => setDetails(event.target.value)}
-            />
-          </div>
+          <ReasonPicker
+            reasons={REASONS[about]}
+            reason={reason}
+            onReasonChange={setReason}
+            details={details}
+            onDetailsChange={setDetails}
+          />
           <p className="meta" style={{ lineHeight: 1.5 }}>
             Maritcho phones you both first. People who break the rules can lose their account.
           </p>

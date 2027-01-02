@@ -33,6 +33,7 @@ export const queryKeys = {
   suburbs: ["suburbs"] as const,
   /** By the work's backend path, so jobs and crew jobs never collide. */
   myReport: (path: string) => ["my-report", path] as const,
+  blockedPeople: ["blocked-people"] as const,
   crews: ["crews"] as const,
   ownCrew: ["crews", "own"] as const,
   crewMemberships: ["crews", "memberships"] as const,

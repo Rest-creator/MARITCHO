@@ -10,4 +10,6 @@ export const REPORT_REASON_LABEL: Readonly<Record<ReportReason, string>> = {
   CHANGED_PRICE: "They asked for more than we agreed",
   UNSAFE: "I felt unsafe or was treated badly",
   OTHER: "Something else",
+  OFFENSIVE: "Something rude, hateful or indecent",
+  SCAM: "It looks like a scam or a fake",
 };
