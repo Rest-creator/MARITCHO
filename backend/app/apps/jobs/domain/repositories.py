@@ -47,6 +47,10 @@ class JobRepository(ABC):
     async def get(self, job_id: uuid.UUID) -> Job | None: ...
 
     @abstractmethod
+    async def is_client_frozen(self, job: Job) -> bool:
+        """Whether staff froze the account of whoever posted it (ADR-014)."""
+
+    @abstractmethod
     async def get_for_update(self, job_id: uuid.UUID) -> Job | None:
         """Like get, but holds the job until the transaction ends. Use it before
         any save, so two requests can't both act on the same old status."""

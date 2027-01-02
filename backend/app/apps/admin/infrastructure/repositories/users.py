@@ -33,6 +33,8 @@ from app.apps.admin.infrastructure.repositories.conditions import (
     IS_WORKING,
     count_if,
 )
+from app.apps.crews.domain.entities import CREW_BUSY_STATUSES
+from app.apps.crews.infrastructure.models import CrewModel, CrewOrderModel
 from app.apps.jobs.domain.entities import JOB_BUSY_STATUSES
 from app.apps.jobs.infrastructure.models import DisputeModel, JobModel, JobOfferModel
 from app.apps.reviews.infrastructure.repositories import worker_rating_stats
@@ -145,6 +147,15 @@ class SqlAlchemyUserDirectoryRepository(UserDirectoryRepository):
                 ).where(is_party)
             )
         ).one()
+        crew_orders_under_way = await self._db.scalar(
+            select(func.count())
+            .select_from(CrewOrderModel)
+            .outerjoin(CrewModel, CrewModel.id == CrewOrderModel.crew_id)
+            .where(
+                or_(CrewOrderModel.buyer_id == user_id, CrewModel.lead_id == user_id),
+                CrewOrderModel.status.in_(CREW_BUSY_STATUSES),
+            )
+        )
         offers_sent = await self._db.scalar(
             select(func.count())
             .select_from(JobOfferModel)
@@ -189,7 +200,7 @@ class SqlAlchemyUserDirectoryRepository(UserDirectoryRepository):
             offers_sent=offers_sent or 0,
             jobs_completed_as_worker=counts[0],
             jobs_completed_as_client=counts[1],
-            active_jobs=counts[2],
+            active_jobs=counts[2] + (crew_orders_under_way or 0),
             disputes=counts[3],
             last_visit_on=activity[0],
             logins=activity[1],

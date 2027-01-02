@@ -75,6 +75,8 @@ class CrewMatchingService:
         all_worker_ids: set[uuid.UUID] = {
             worker_id for worker_ids in member_ids_by_crew.values() for worker_id in worker_ids
         }
+        # A client can be in someone else's crew, but can't work on their own order.
+        all_worker_ids.discard(order.buyer_id)
         if not all_worker_ids:
             return []
 

@@ -169,7 +169,8 @@ class GetCrewOrderMatchesUseCase:
     async def execute(
         self, order_id: uuid.UUID, current_user_id: uuid.UUID
     ) -> list[CrewMatchCandidate]:
-        order = await self._orders.get(order_id)
+        # Held, so a cancel at the same moment can't be undone by the save below.
+        order = await self._orders.get_for_update(order_id)
         if order is None:
             raise NotFoundError("Crew order not found")
 

@@ -75,6 +75,9 @@ class SubmitJobOfferUseCase:
 
         if job.status not in (JobStatusEnum.REQUESTED, JobStatusEnum.MATCHED):
             raise ConflictError("Job is no longer open for offers")
+        # Lists already hide it; a shared link still leads here.
+        if await self._jobs.is_client_frozen(job):
+            raise ConflictError("Job is no longer open for offers")
 
         skills = await self._worker_profiles.get_skills_for_worker(worker_id)
         eligibility = own_job_eligibility(

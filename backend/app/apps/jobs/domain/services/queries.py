@@ -41,7 +41,8 @@ class GetJobShareSummaryUseCase:
             suburb=job.suburb,
             needed_by=job.needed_by,
             pricing_mode=job.pricing_mode,
-            is_open=job.status in OFFER_GRANTS_PARTY_STATUSES,
+            is_open=job.status in OFFER_GRANTS_PARTY_STATUSES
+            and not await self._jobs.is_client_frozen(job),
             created_at=job.created_at,
         )
 

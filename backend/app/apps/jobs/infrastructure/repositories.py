@@ -181,6 +181,12 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
         model = await self._db.get(JobModel, job_id)
         return _job_to_entity(model) if model else None
 
+    async def is_client_frozen(self, job: Job) -> bool:
+        frozen_at = await self._db.scalar(
+            select(PersonModel.frozen_at).where(PersonModel.id == job.buyer_id)
+        )
+        return frozen_at is not None
+
     async def get_for_update(self, job_id: uuid.UUID) -> Job | None:
         model = await self._db.scalar(
             select(JobModel)
