@@ -95,7 +95,12 @@ function registerReplayable<TVariables>(
 export function createQueryClient(): QueryClient {
   const client = new QueryClient({
     queryCache: new QueryCache({ onError: notifyUnauthorized }),
-    mutationCache: new MutationCache({ onError: notifyUnauthorized }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _result, mutation) => {
+        // A wrong password is a 401 too, but no session ended.
+        if (mutation.meta?.isSignIn !== true) notifyUnauthorized(error);
+      },
+    }),
     defaultOptions: {
       queries: {
         // Serve the cached copy first and only then try the network —

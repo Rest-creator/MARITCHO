@@ -144,6 +144,7 @@ export function SessionProvider({ children }: Props) {
 
   const signInMutation = useMutation({
     mutationFn: postSession,
+    meta: { isSignIn: true },
     onSuccess: (user) => {
       // After an expired session, someone else may be signing in on this device.
       const lastPhone = readProfile().phone;
