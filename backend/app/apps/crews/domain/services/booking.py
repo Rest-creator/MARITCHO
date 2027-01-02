@@ -84,6 +84,7 @@ class BookCrewOrderUseCase:
         order.commission_percent = await self._commission.percent_for_new_work(currency)
         order.declined_at = None
         await self._orders.save(order)
+        await self._orders.add_booking(order, crew.lead_id, utcnow())
         await self._uow.commit()
         return order
 
@@ -117,6 +118,7 @@ class DeclineCrewOrderUseCase:
         order.declined_at = utcnow()
         order.status = CrewOrderStatusEnum.MATCHED
         await self._orders.save(order)
+        await self._orders.decline_booking(order.id, order.declined_at)
         await self._uow.commit()
 
 

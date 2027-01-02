@@ -157,3 +157,25 @@ class ListJobDisputesUseCase:
             raise NotFoundError("Job not found")
         require_job_party(job, current_user_id, current_user_role)
         return await self._disputes.list_by_job(job_id, limit=limit, offset=offset)
+
+
+class CloseJobByStaffUseCase:
+    """Staff end a job nobody can finish, for example because the client is
+    frozen (ADR-014). The worker is free for new work, and nobody signed it off,
+    so no commission is charged. Either side can still report the other."""
+
+    def __init__(
+        self, jobs: JobRepository, recompute_standing: RecomputeStandingUseCase, uow: UnitOfWork
+    ) -> None:
+        self._jobs = jobs
+        self._recompute_standing = recompute_standing
+        self._uow = uow
+
+    async def execute(self, job_id: uuid.UUID, *, staff_id: uuid.UUID, note: str) -> None:
+        worker_id = await self._jobs.close_by_staff(
+            job_id, staff_id=staff_id, note=note, closed_at=utcnow()
+        )
+        if worker_id is None:
+            raise ConflictError("This job isn't under way any more.")
+        await self._recompute_standing.execute(worker_id)
+        await self._uow.commit()

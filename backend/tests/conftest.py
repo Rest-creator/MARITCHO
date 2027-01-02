@@ -46,6 +46,7 @@ APP_TABLES = [
     "ledger_entries",
     "disputes",
     "crew_order_ledger_entries",
+    "crew_bookings",
     "crew_orders",
     "crew_members",
     "crews",

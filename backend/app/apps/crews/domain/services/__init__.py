@@ -6,6 +6,7 @@ from app.apps.crews.domain.services.booking import (
 )
 from app.apps.crews.domain.services.requests import (
     CancelCrewOrderUseCase,
+    CloseCrewOrderByStaffUseCase,
     CreateCrewOrderUseCase,
     GetCrewOrderLedgerUseCase,
     GetCrewOrderMatchesUseCase,
@@ -31,6 +32,7 @@ __all__ = [
     "LeaveCrewUseCase",
     "ListMyMembershipsUseCase",
     "CancelCrewOrderUseCase",
+    "CloseCrewOrderByStaffUseCase",
     "ListAssignedCrewOrdersUseCase",
     "ListCrewOrdersForStaffUseCase",
     "ListMyCrewOrdersUseCase",

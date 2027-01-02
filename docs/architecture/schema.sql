@@ -151,6 +151,9 @@ CREATE TABLE jobs (
     labor_amount DECIMAL(10,2),
     materials_amount DECIMAL(10,2),
     quote_amount DECIMAL(10,2),
+    closed_by_id UUID REFERENCES persons(id), -- staff ended it, ADR-014
+    closed_at TIMESTAMP WITH TIME ZONE,
+    staff_note VARCHAR(500),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_job_quote_equals_labor_plus_materials CHECK (
@@ -238,6 +241,9 @@ CREATE TABLE crew_orders (
     quote_amount DECIMAL(10,2),
     completion_note TEXT, -- no per-worker RecordEntry analog exists for crews
     declined_at TIMESTAMP WITH TIME ZONE, -- a crew last turned it down
+    closed_by_id UUID REFERENCES persons(id), -- staff ended it, ADR-014
+    closed_at TIMESTAMP WITH TIME ZONE,
+    staff_note VARCHAR(500),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_crew_order_quote_equals_labor_plus_materials CHECK (
@@ -247,6 +253,17 @@ CREATE TABLE crew_orders (
             AND quote_amount = labor_amount + materials_amount)
     )
 );
+
+-- Every time a crew was hired; kept when its leader declines (ADR-016).
+CREATE TABLE crew_bookings (
+    id UUID PRIMARY KEY,
+    crew_order_id UUID NOT NULL REFERENCES crew_orders(id),
+    crew_id UUID NOT NULL REFERENCES crews(id),
+    lead_id UUID NOT NULL REFERENCES persons(id),
+    booked_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    declined_at TIMESTAMP WITH TIME ZONE
+);
+CREATE INDEX ix_crew_bookings_crew_order_id ON crew_bookings (crew_order_id);
 
 CREATE TABLE crew_order_ledger_entries (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -402,7 +419,7 @@ CREATE INDEX ix_person_reports_subject_id ON person_reports (subject_id);
 CREATE UNIQUE INDEX uq_person_reports_open_job
     ON person_reports (reporter_id, job_id) WHERE closed_at IS NULL;
 CREATE UNIQUE INDEX uq_person_reports_open_crew_order
-    ON person_reports (reporter_id, crew_order_id) WHERE closed_at IS NULL;
+    ON person_reports (reporter_id, crew_order_id, subject_id) WHERE closed_at IS NULL;
 
 CREATE TABLE media_files (
     id UUID PRIMARY KEY,

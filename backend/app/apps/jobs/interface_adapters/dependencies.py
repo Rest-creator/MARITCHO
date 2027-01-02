@@ -13,6 +13,7 @@ from app.apps.jobs.domain.services import (
     BookJobUseCase,
     CheckJobEligibilityUseCase,
     CloseDisputeUseCase,
+    CloseJobByStaffUseCase,
     CompleteJobUseCase,
     CreateJobRequestUseCase,
     GetJobLedgerUseCase,
@@ -281,3 +282,11 @@ def get_close_dispute_use_case(
     uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
 ) -> CloseDisputeUseCase:
     return CloseDisputeUseCase(jobs, disputes, uow)
+
+
+def get_close_job_by_staff_use_case(
+    jobs: SqlAlchemyJobRepository = Depends(get_job_repository),
+    recompute_standing: RecomputeStandingUseCase = Depends(get_recompute_worker_standing_use_case),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> CloseJobByStaffUseCase:
+    return CloseJobByStaffUseCase(jobs, recompute_standing, uow)

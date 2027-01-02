@@ -1,6 +1,6 @@
 import enum
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 
@@ -98,6 +98,17 @@ class CrewOrder:
 
 
 @dataclass
+class DeclinedCrew:
+    """A crew that was booked and then turned the order down."""
+
+    lead_id: uuid.UUID
+    crew_name: str | None
+    lead_name: str | None
+    # For staff only.
+    lead_phone: str
+
+
+@dataclass
 class CrewOrderDetail:
     """An order plus what the two sides need to get going. The other side's
     phone number is filled in only while a crew is booked."""
@@ -107,6 +118,8 @@ class CrewOrderDetail:
     contact_name: str | None = None
     contact_phone: str | None = None
     was_declined: bool = False
+    # For the client and staff only: one crew is not told about another.
+    declined_crews: list[DeclinedCrew] = field(default_factory=list)
 
 
 @dataclass
@@ -119,6 +132,7 @@ class StaffCrewOrder:
     buyer_phone: str
     lead_name: str | None
     lead_phone: str | None
+    declined_crews: list[DeclinedCrew] = field(default_factory=list)
 
 
 @dataclass

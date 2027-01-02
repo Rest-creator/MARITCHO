@@ -64,6 +64,7 @@ class PersonReportModel(Base):
             "uq_person_reports_open_crew_order",
             "reporter_id",
             "crew_order_id",
+            "subject_id",
             unique=True,
             postgresql_where=text("closed_at IS NULL"),
         ),

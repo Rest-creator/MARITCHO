@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryClient, shouldPersistQuery } from "@/core/query/query-client";
@@ -119,6 +120,29 @@ describe("AdminUserScreen", () => {
     const call = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(call?.[0]).toBe("/api/ops/users/u1/freeze");
     expect(call?.[1]?.body).toBe(JSON.stringify({ reason: "Fake ID" }));
+  });
+
+  it("ends a stuck job once a reason is given", async () => {
+    const fetchMock = renderUser({
+      ...USER,
+      recent_jobs: [{ ...USER.recent_jobs[0]!, job_id: "j1", status: "BOOKED" }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "End this job" }));
+    const confirm = screen.getByRole("button", { name: "End job" });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.keyboard(" Client is frozen ");
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(call?.[0]).toBe("/api/ops/jobs/j1/close");
+    expect(call?.[1]?.body).toBe(JSON.stringify({ note: "Client is frozen" }));
+  });
+
+  it("can't end a job that is already finished", async () => {
+    renderUser({ ...USER, recent_jobs: [{ ...USER.recent_jobs[0]!, status: "COMPLETED" }] });
+    await screen.findByRole("button", { name: "Freeze account" });
+    expect(screen.queryByRole("button", { name: "End this job" })).not.toBeInTheDocument();
   });
 
   it("shows what others have reported about the person", async () => {

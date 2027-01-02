@@ -31,6 +31,7 @@ const STAFF_PATHS: ReadonlySet<string> = new Set([
   "vetting",
   "reviews",
   "disputes",
+  "jobs",
   "reports",
   "crew-orders",
   "billing",

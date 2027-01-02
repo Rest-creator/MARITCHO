@@ -18,8 +18,11 @@ class WorkerJobStatsAdapter(WorkerJobStatsPort):
         self._db = db
 
     async def get_stats(self, worker_id: uuid.UUID) -> WorkerJobStats:
+        # A job staff ended counts neither for nor against the worker.
         total_booked = await self._db.scalar(
-            select(func.count()).select_from(JobModel).where(JobModel.worker_id == worker_id)
+            select(func.count())
+            .select_from(JobModel)
+            .where(JobModel.worker_id == worker_id, JobModel.status != JobStatusEnum.CANCELLED)
         )
         total_completed = await self._db.scalar(
             select(func.count())

@@ -39,6 +39,13 @@ JOB_BUSY_STATUSES = (
     JobStatusEnum.DISPUTED,
 )
 
+# Someone is hired and the client hasn't signed off yet.
+JOB_UNDER_WAY_STATUSES = (
+    JobStatusEnum.BOOKED,
+    JobStatusEnum.IN_PROGRESS,
+    JobStatusEnum.DISPUTED,
+)
+
 
 @dataclass
 class Job:

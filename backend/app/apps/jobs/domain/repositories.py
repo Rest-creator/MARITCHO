@@ -47,6 +47,13 @@ class JobRepository(ABC):
     async def get(self, job_id: uuid.UUID) -> Job | None: ...
 
     @abstractmethod
+    async def close_by_staff(
+        self, job_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        """Cancels work under way and settles its open dispute. Returns the
+        worker's id, or None when nothing is under way. Does not commit."""
+
+    @abstractmethod
     async def is_client_frozen(self, job: Job) -> bool:
         """Whether staff froze the account of whoever posted it (ADR-014)."""
 

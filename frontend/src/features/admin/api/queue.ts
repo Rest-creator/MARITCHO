@@ -43,13 +43,17 @@ export function useOpenDisputes() {
   });
 }
 
-/** Sends one staff decision, then refreshes every admin list and count. */
-export function useDecision(path: string) {
+/**
+ * Sends one staff decision, then refreshes every admin list and count. It stays
+ * pending until they are fresh; `onSaved` runs as soon as the decision is saved.
+ */
+export function useDecision(path: string, onSaved?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     ...SEND_NOW,
     mutationFn: (body: Record<string, string>): Promise<void> =>
       sendNow(() => apiRequest(path, { method: "POST", body })),
+    onSuccess: onSaved,
     onSettled: () => queryClient.invalidateQueries({ queryKey: adminKeys.all }),
   });
 }

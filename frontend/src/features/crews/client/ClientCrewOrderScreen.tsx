@@ -14,8 +14,13 @@ import { useCancelCrewOrder, useCrewOrder } from "@/features/crews/hooks";
 import { ConfirmSheet } from "@/features/crews/shared/ConfirmSheet";
 import { CrewAfterwards } from "@/features/crews/shared/CrewAfterwards";
 import { CrewOrderSummary } from "@/features/crews/shared/CrewOrderSummary";
+import { ReportButton } from "@/features/reports/ReportButton";
 
 type Props = { orderId: string };
+
+function firstName(name: string | null): string | undefined {
+  return name?.trim().split(/\s+/)[0] || undefined;
+}
 
 function Progress({ order }: { order: CrewOrderDetail }) {
   const [openSheet, setOpenSheet] = useState<"cancel" | "sign-off" | null>(null);
@@ -91,6 +96,15 @@ export function ClientCrewOrderScreen({ orderId }: Props) {
           <CrewOrderSummary order={order.data} contactRole="Crew leader" />
           <Progress order={order.data} />
           <CrewAfterwards order={order.data} about="worker" />
+          {(order.data.declined_crews ?? []).map((crew) => (
+            <ReportButton
+              key={crew.lead_id}
+              work={{ crewOrderId: orderId }}
+              about="worker"
+              personId={crew.lead_id}
+              otherName={`${firstName(crew.lead_name) ?? "the leader"}, who turned it down`}
+            />
+          ))}
         </>
       )}
     </Screen>

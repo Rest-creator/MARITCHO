@@ -60,6 +60,16 @@ export const crewOrderDetailSchema = crewOrderSchema.extend({
   contact_name: z.string().nullable(),
   contact_phone: z.string().nullable(),
   was_declined: z.boolean(),
+  /** Crews that were booked and turned it down. Missing in copies saved before this existed. */
+  declined_crews: z
+    .array(
+      z.object({
+        lead_id: uuid,
+        crew_name: z.string().nullable(),
+        lead_name: z.string().nullable(),
+      }),
+    )
+    .optional(),
 });
 
 export const crewMatchSchema = z.object({

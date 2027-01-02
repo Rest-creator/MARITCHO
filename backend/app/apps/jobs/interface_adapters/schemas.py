@@ -410,3 +410,17 @@ class SkillSearchResultOut(BaseModel):
     trade: TradeEnum | None
     category: str
     similarity_score: float
+
+
+class WorkCloseCreate(BaseModel):
+    """Why staff ended work under way. Only staff see it."""
+
+    note: str = Field(min_length=3, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str) -> str:
+        cleaned = strip_tags(value).strip()
+        if len(cleaned) < 3:
+            raise ValueError("Say why, in a few words")
+        return cleaned

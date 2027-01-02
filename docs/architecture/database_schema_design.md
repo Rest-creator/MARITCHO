@@ -365,6 +365,7 @@ separate rather than overloading `LEDGER_ENTRIES`/`JOBS`:
 | `MATCHED` → `BOOKED` | Buyer | none (ADR-016) | |
 | `BOOKED` → `MATCHED` | Crew lead (declines) | none; sets `declined_at` | |
 | `REQUESTED`/`MATCHED` → `CANCELLED` | Buyer | none | |
+| `BOOKED`/`IN_PROGRESS` → `CANCELLED` | Staff (ADR-014) | none | |
 | `BOOKED` → `IN_PROGRESS` | Crew lead | `BALANCE_COMMITTED` | `quote_amount` |
 | `IN_PROGRESS` → `COMPLETED` | Buyer (sign-off) | `RELEASED` | `quote_amount` (full payout) |
 
@@ -744,6 +745,8 @@ Zimbabwean day they used Maritcho signed in.
 
 `DISPUTES` gains `closed_by_id`, `closed_at` and `staff_note` (all nullable), set when
 staff close a dispute the worker hasn't answered. `worker_response` stays empty.
+`JOBS` and `CREW_ORDERS` have the same three columns, set when staff end work under way
+(migration `f1c7d3a85e40`).
 
 ## 23. Reports about people, and reviews of crew orders (ADR-016, migration `c8e4a2b97d31`)
 
@@ -758,7 +761,11 @@ staff close a dispute the worker hasn't answered. `worker_response` stays empty.
 | `outcome`, `staff_note` | `UPHELD` or `DISMISSED`, and what staff found |
 
 Two partial unique indexes (`uq_person_reports_open_job`, `uq_person_reports_open_crew_order`)
-allow one open report per reporter per piece of work, even if two requests arrive together.
+allow one open report per reporter per piece of work, even if two requests arrive together. For
+crew orders it is one per leader reported.
+
+`CREW_BOOKINGS` (`crew_order_id`, `crew_id`, `lead_id`, `booked_at`, `declined_at`) has one row
+each time a crew is hired, and is never deleted (migration `f1c7d3a85e40`).
 
 `REVIEWS.job_id` is now nullable beside a new `crew_order_id`; `check_review_one_work` requires
 exactly one, and `uq_reviews_crew_order_direction` allows one review each way per crew order.

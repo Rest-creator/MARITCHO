@@ -72,6 +72,12 @@ class JobModel(Base):
     )
     # Fixed at booking, so a later change of rate never touches agreed work.
     commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # Ended by staff before sign-off (ADR-014).
+    closed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id")
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    staff_note: Mapped[str | None] = mapped_column(String(500))
     # Set once at booking (ADR-002); nullable until then. Every ledger entry
     # written afterward (BALANCE_COMMITTED, RELEASED) reuses this value.
     currency: Mapped[CurrencyEnum | None] = mapped_column(Enum(CurrencyEnum))

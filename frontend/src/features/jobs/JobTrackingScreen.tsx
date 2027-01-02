@@ -75,6 +75,11 @@ function statusCopy(job: Job): { title: string; detail: string } {
       };
     case "COMPLETED":
       return { title: "Job signed off", detail: `${formatShortDate(job.updated_at)}` };
+    case "CANCELLED":
+      return {
+        title: "Maritcho ended this job",
+        detail: "It was never signed off. Call us if that's a surprise.",
+      };
     default:
       return { title: "Waiting", detail: "" };
   }

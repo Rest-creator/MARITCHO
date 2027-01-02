@@ -25,7 +25,11 @@ async def _report(
 ) -> MyReportOut:
     with tracer.start_as_current_span("reports.create") as span:
         report = await use_case.execute(
-            work=work, reporter_id=reporter.id, reason=payload.reason, details=payload.details
+            work=work,
+            reporter_id=reporter.id,
+            reason=payload.reason,
+            details=payload.details,
+            about=payload.about,
         )
         span.set_attribute("report.id", str(report.id))
         span.set_attribute("report.reason", report.reason.value)
@@ -44,10 +48,10 @@ async def _report(
 
 
 async def _my_report(
-    work: WorkRef, person: Person, use_case: GetMyReportUseCase
+    work: WorkRef, person: Person, use_case: GetMyReportUseCase, about: uuid.UUID | None = None
 ) -> MyReportOut | None:
     with tracer.start_as_current_span("reports.get_mine"):
-        report = await use_case.execute(work=work, person_id=person.id)
+        report = await use_case.execute(work=work, person_id=person.id, about=about)
         return MyReportOut.of(report) if report else None
 
 
@@ -92,8 +96,9 @@ async def report_person_on_crew_order(
 @router.get("/crew-orders/{order_id}/report", response_model=MyReportOut | None)
 async def get_my_crew_order_report(
     order_id: uuid.UUID,
+    about: uuid.UUID | None = None,
     current_user: Person = Depends(get_current_user),
     use_case: GetMyReportUseCase = Depends(get_my_report_use_case),
 ) -> MyReportOut | None:
     """The caller's own latest report on this crew job, or null."""
-    return await _my_report(WorkRef(crew_order_id=order_id), current_user, use_case)
+    return await _my_report(WorkRef(crew_order_id=order_id), current_user, use_case, about)

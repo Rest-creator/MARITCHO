@@ -35,7 +35,7 @@ from app.apps.admin.infrastructure.repositories.conditions import (
 )
 from app.apps.crews.domain.entities import CREW_BUSY_STATUSES
 from app.apps.crews.infrastructure.models import CrewModel, CrewOrderModel
-from app.apps.jobs.domain.entities import JOB_BUSY_STATUSES
+from app.apps.jobs.domain.entities import JOB_BUSY_STATUSES, JOB_UNDER_WAY_STATUSES
 from app.apps.jobs.infrastructure.models import DisputeModel, JobModel, JobOfferModel
 from app.apps.reviews.infrastructure.repositories import worker_rating_stats
 from app.apps.workers.infrastructure.models import SkillModel, StandingModel, WorkerVettingModel
@@ -180,7 +180,12 @@ class SqlAlchemyUserDirectoryRepository(UserDirectoryRepository):
         job_rows = await self._db.execute(
             select(JobModel, HIRED_VIA_OFFER)
             .where(is_party)
-            .order_by(JobModel.created_at.desc().nulls_last(), JobModel.id)
+            # Work under way first: staff may need to end it.
+            .order_by(
+                JobModel.status.in_(JOB_UNDER_WAY_STATUSES).desc(),
+                JobModel.created_at.desc().nulls_last(),
+                JobModel.id,
+            )
             .limit(_RECENT_JOBS)
         )
         action_rows = await self._db.execute(

@@ -141,3 +141,29 @@ async def test_worker_answer_and_staff_close_never_deadlock(
         assert sorted(reply.status_code for reply in replies)[1] == 409
         job = await client.get(f"/jobs/{job_id}", headers=auth_headers(buyer))
         assert job.json()["status"] == "IN_PROGRESS"
+
+
+@pytest.mark.parametrize("_round", ROUNDS)
+async def test_signing_off_while_staff_end_the_job_has_one_outcome(
+    client, buyer, ops_user, worker_factory, live, _round
+):
+    worker = await worker_factory(TradeEnum.PLUMBING, "Hillside")
+    job_id = await _matched(client, buyer)
+    assert (await _book(client, buyer, job_id, worker)).status_code == 200
+    price = {"labor_amount": "40.00", "materials_amount": "0"}
+    await client.post(f"/jobs/{job_id}/quote", json=price, headers=auth_headers(worker))
+    signed, ended = await asyncio.gather(
+        client.post(
+            f"/jobs/{job_id}/complete",
+            json={"what_was_done": "Fixed"},
+            headers=auth_headers(buyer),
+        ),
+        client.post(
+            f"/ops/jobs/{job_id}/close", json={"note": "Stuck"}, headers=auth_headers(ops_user)
+        ),
+    )
+    assert (signed.status_code, ended.status_code) in {(200, 409), (409, 204)}
+    job = (await client.get(f"/jobs/{job_id}", headers=auth_headers(buyer))).json()
+    is_signed = signed.status_code == 200
+    assert job["status"] == ("COMPLETED" if is_signed else "CANCELLED")
+    assert (await _me(client, worker))["owed"] == ("4.00" if is_signed else "0.00")

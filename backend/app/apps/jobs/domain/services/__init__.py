@@ -6,6 +6,7 @@ from app.apps.jobs.domain.services.discovery import (
 )
 from app.apps.jobs.domain.services.disputes import (
     CloseDisputeUseCase,
+    CloseJobByStaffUseCase,
     ListJobDisputesUseCase,
     ListOpenDisputesUseCase,
     RaiseDisputeUseCase,
@@ -37,6 +38,7 @@ __all__ = [
     "BookJobUseCase",
     "CheckJobEligibilityUseCase",
     "CloseDisputeUseCase",
+    "CloseJobByStaffUseCase",
     "CompleteJobUseCase",
     "CreateJobRequestUseCase",
     "GetJobLedgerUseCase",

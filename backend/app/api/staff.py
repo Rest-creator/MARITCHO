@@ -14,6 +14,7 @@ from app.apps.accounts.interface_adapters.dependencies import RequireRole
 from app.apps.admin.interface_adapters.router import router as admin_router
 from app.apps.billing.interface_adapters.ops_router import router as billing_router
 from app.apps.crews.interface_adapters.ops_router import router as crew_orders_router
+from app.apps.jobs.interface_adapters.ops_router import jobs_router as staff_jobs_router
 from app.apps.jobs.interface_adapters.ops_router import router as disputes_router
 from app.apps.payments.interface_adapters.ops_router import router as payment_settings_router
 from app.apps.reports.interface_adapters.ops_router import router as reports_router
@@ -31,6 +32,7 @@ for _router in (
     reports_router,
     billing_router,
     disputes_router,
+    staff_jobs_router,
     crew_orders_router,
     payment_settings_router,
 ):

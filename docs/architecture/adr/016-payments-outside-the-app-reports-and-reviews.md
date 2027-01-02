@@ -24,7 +24,9 @@ directly, and the app keeps them honest with reports and reviews.
 ## Decision: reports
 1. **Either party can report the other** from the moment of hire, on a job or a crew order. Anyone
    else gets a 404. The reasons are a short list to tap; words are needed only for "something else".
-2. **One open report per person per piece of work.** A second one answers 409.
+2. **One open report per person reported, per piece of work.** A second one answers 409. An
+   order can have had several leaders: `about` names one, otherwise it is the latest. A leader
+   who turned the order down can still be reported, and can still report the client.
 3. **The reported person is not told**, and the reporter learns only whether staff are finished.
    Telling people would put the weaker party, usually the worker, at risk.
 4. **A report does nothing by itself.** Staff phone both people, then mark it true or not

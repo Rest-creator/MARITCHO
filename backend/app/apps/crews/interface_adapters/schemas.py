@@ -111,12 +111,26 @@ class CrewOrderOut(BaseModel):
     updated_at: datetime
 
 
+class DeclinedCrewOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lead_id: uuid.UUID
+    crew_name: str | None
+    lead_name: str | None
+
+
+class StaffDeclinedCrewOut(DeclinedCrewOut):
+    lead_phone: str
+
+
 class CrewOrderDetailOut(CrewOrderOut):
     crew_name: str | None
     # The other side's name and number, only while a crew is booked.
     contact_name: str | None
     contact_phone: str | None
     was_declined: bool
+    # Crews that were booked and turned it down. Empty for the crew leader.
+    declined_crews: list[DeclinedCrewOut]
 
 
 class StaffCrewOrderOut(BaseModel):
@@ -134,6 +148,7 @@ class StaffCrewOrderOut(BaseModel):
     buyer_phone: str
     lead_name: str | None
     lead_phone: str | None
+    declined_crews: list[StaffDeclinedCrewOut]
 
 
 class CrewBookingCreate(BaseModel):
@@ -184,3 +199,17 @@ class CrewMatchCandidateOut(BaseModel):
     distance_band: DistanceBandEnum
     distance_km: float
     reason: str
+
+
+class WorkCloseCreate(BaseModel):
+    """Why staff ended work under way. Only staff see it."""
+
+    note: str = Field(min_length=3, max_length=500)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str) -> str:
+        cleaned = strip_tags(value).strip()
+        if len(cleaned) < 3:
+            raise ValueError("Say why, in a few words")
+        return cleaned

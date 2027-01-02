@@ -17,12 +17,18 @@ const REASONS: Readonly<Record<ReportAbout, readonly ReportReason[]>> = {
   client: ["DIDNT_PAY", "PAID_LESS", "NOT_THERE", "UNSAFE", "OTHER"],
 };
 
-type Props = { work: WorkRef; about: ReportAbout; otherName: string; onClose: () => void };
+type Props = {
+  work: WorkRef;
+  about: ReportAbout;
+  otherName: string;
+  personId?: string | undefined;
+  onClose: () => void;
+};
 
 /** Tell Maritcho how the other person behaved: one tap for what happened, words if wanted. */
-export function ReportSheet({ work, about, otherName, onClose }: Props) {
-  const existing = useMyReport(work);
-  const report = useReportPerson(work);
+export function ReportSheet({ work, about, otherName, personId, onClose }: Props) {
+  const existing = useMyReport(work, personId);
+  const report = useReportPerson(work, personId);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const detailsId = useId();

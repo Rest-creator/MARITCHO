@@ -10,6 +10,7 @@ from app.apps.crews.domain.entities import (
     CrewMembership,
     CrewOrder,
     CrewOrderLedgerEntry,
+    DeclinedCrew,
     StaffCrewOrder,
 )
 from app.shared_kernel.enums import CurrencyEnum, LedgerEntryTypeEnum, TradeEnum
@@ -113,6 +114,26 @@ class CrewOrderRepository(ABC):
     @abstractmethod
     async def save(self, order: CrewOrder) -> None:
         """Persists mutated fields for an existing row. Flushes only — does not commit."""
+
+    @abstractmethod
+    async def add_booking(self, order: CrewOrder, lead_id: uuid.UUID, booked_at: datetime) -> None:
+        """Remembers who was hired. Flushes only."""
+
+    @abstractmethod
+    async def decline_booking(self, order_id: uuid.UUID, declined_at: datetime) -> None:
+        """Marks the current booking as turned down; it is never deleted."""
+
+    @abstractmethod
+    async def list_declined(
+        self, order_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, list[DeclinedCrew]]:
+        """By order: each leader once, latest first."""
+
+    @abstractmethod
+    async def close_by_staff(
+        self, order_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> bool:
+        """Cancels work under way; False when none is. Does not commit."""
 
     @abstractmethod
     async def is_crew_busy(self, crew_id: uuid.UUID) -> bool: ...

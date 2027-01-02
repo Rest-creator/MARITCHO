@@ -34,8 +34,8 @@ class ReportContext:
     """Who the two sides are. For a crew job the worker is the crew's leader."""
 
     buyer_id: uuid.UUID
-    worker_id: uuid.UUID | None
-    is_hired: bool
+    # Everyone hired for it, latest first. Crews that declined stay in the list.
+    worker_ids: tuple[uuid.UUID, ...]
 
 
 @dataclass(frozen=True)

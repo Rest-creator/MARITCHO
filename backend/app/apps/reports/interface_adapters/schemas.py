@@ -16,6 +16,8 @@ from app.shared_kernel.text import strip_tags
 class PersonReportCreate(BaseModel):
     reason: ReportReasonEnum
     details: str | None = Field(default=None, max_length=1000)
+    # Which crew leader, when an order had more than one. Otherwise the other side.
+    about: uuid.UUID | None = None
 
     @field_validator("details")
     @classmethod

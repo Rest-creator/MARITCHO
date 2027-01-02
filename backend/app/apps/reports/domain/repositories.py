@@ -19,7 +19,9 @@ class PersonReportRepository(ABC):
         work surfaces as IntegrityConflictError on commit."""
 
     @abstractmethod
-    async def latest_by(self, work: WorkRef, reporter_id: uuid.UUID) -> PersonReport | None: ...
+    async def latest_by(
+        self, work: WorkRef, reporter_id: uuid.UUID, subject_id: uuid.UUID
+    ) -> PersonReport | None: ...
 
     @abstractmethod
     async def list_open(self, *, limit: int, offset: int) -> Sequence[StaffReport]:

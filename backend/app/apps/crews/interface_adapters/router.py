@@ -66,6 +66,7 @@ from app.apps.crews.interface_adapters.schemas import (
     CrewOrderOut,
     CrewOrderQuoteCreate,
     CrewOut,
+    DeclinedCrewOut,
 )
 from app.core.pagination import Pagination, pagination_params
 from app.shared_kernel.enums import RoleEnum
@@ -213,6 +214,7 @@ async def get_crew_order(
         contact_name=detail.contact_name,
         contact_phone=detail.contact_phone,
         was_declined=detail.was_declined,
+        declined_crews=[DeclinedCrewOut.model_validate(crew) for crew in detail.declined_crews],
     )
 
 

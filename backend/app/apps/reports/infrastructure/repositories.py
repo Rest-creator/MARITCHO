@@ -9,8 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.apps.accounts.infrastructure.models import PersonModel
-from app.apps.crews.domain.entities import CrewOrderStatusEnum
-from app.apps.crews.infrastructure.models import CrewModel, CrewOrderModel
+from app.apps.crews.infrastructure.models import CrewBookingModel, CrewOrderModel
 from app.apps.jobs.domain.entities import JobStatusEnum
 from app.apps.jobs.infrastructure.models import JobModel
 from app.apps.reports.domain.entities import (
@@ -34,11 +33,8 @@ _HIRED_JOB = (
     JobStatusEnum.IN_PROGRESS,
     JobStatusEnum.DISPUTED,
     JobStatusEnum.COMPLETED,
-)
-_HIRED_CREW = (
-    CrewOrderStatusEnum.BOOKED,
-    CrewOrderStatusEnum.IN_PROGRESS,
-    CrewOrderStatusEnum.COMPLETED,
+    # Only staff cancel a job, and only once someone is hired.
+    JobStatusEnum.CANCELLED,
 )
 
 
@@ -90,10 +86,16 @@ class SqlAlchemyPersonReportRepository(PersonReportRepository):
             await self._db.rollback()
             raise IntegrityConflictError(str(error)) from error
 
-    async def latest_by(self, work: WorkRef, reporter_id: uuid.UUID) -> PersonReport | None:
+    async def latest_by(
+        self, work: WorkRef, reporter_id: uuid.UUID, subject_id: uuid.UUID
+    ) -> PersonReport | None:
         model = await self._db.scalar(
             select(PersonReportModel)
-            .where(_is_about(work), PersonReportModel.reporter_id == reporter_id)
+            .where(
+                _is_about(work),
+                PersonReportModel.reporter_id == reporter_id,
+                PersonReportModel.subject_id == subject_id,
+            )
             .order_by(PersonReportModel.created_at.desc())
             .limit(1)
         )
@@ -213,17 +215,16 @@ class SqlAlchemyReportContextAdapter(ReportContextPort):
             job = await self._db.get(JobModel, work.job_id)
             if job is None:
                 return None
-            is_hired = job.status in _HIRED_JOB
             # Someone only suggested for the job isn't a party to it.
-            return ReportContext(job.buyer_id, job.worker_id if is_hired else None, is_hired)
-        row = (
-            await self._db.execute(
-                select(CrewOrderModel.buyer_id, CrewOrderModel.status, CrewModel.lead_id)
-                .outerjoin(CrewModel, CrewModel.id == CrewOrderModel.crew_id)
-                .where(CrewOrderModel.id == work.crew_order_id)
-            )
-        ).one_or_none()
-        if row is None:
+            if job.worker_id is None or job.status not in _HIRED_JOB:
+                return ReportContext(job.buyer_id, ())
+            return ReportContext(job.buyer_id, (job.worker_id,))
+        order = await self._db.get(CrewOrderModel, work.crew_order_id)
+        if order is None:
             return None
-        buyer_id, status, lead_id = row
-        return ReportContext(buyer_id, lead_id, status in _HIRED_CREW)
+        bookings = await self._db.scalars(
+            select(CrewBookingModel.lead_id)
+            .where(CrewBookingModel.crew_order_id == order.id)
+            .order_by(CrewBookingModel.booked_at.desc())
+        )
+        return ReportContext(order.buyer_id, tuple(dict.fromkeys(bookings.all())))

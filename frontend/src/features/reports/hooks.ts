@@ -5,20 +5,29 @@ import { type WorkRef, workPath } from "@/core/api/work";
 import { queryKeys } from "@/core/query/keys";
 import { SEND_NOW, sendNow } from "@/core/query/send-now";
 
-export function useMyReport(work: WorkRef) {
+/** Reports about a named leader are kept apart from those about the current one. */
+function reportKey(work: WorkRef, personId?: string) {
+  const path = workPath(work);
+  return queryKeys.myReport(personId === undefined ? path : `${path}#${personId}`);
+}
+
+export function useMyReport(work: WorkRef, personId?: string) {
   return useQuery({
-    queryKey: queryKeys.myReport(workPath(work)),
-    queryFn: () => fetchMyReport(work),
+    queryKey: reportKey(work, personId),
+    queryFn: () => fetchMyReport(work, personId),
     // Staff may have closed it since.
     staleTime: 0,
   });
 }
 
-export function useReportPerson(work: WorkRef) {
+export function useReportPerson(work: WorkRef, personId?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     ...SEND_NOW,
-    mutationFn: (input: ReportPersonInput) => sendNow(() => reportPerson(work, input)),
-    onSuccess: (report) => queryClient.setQueryData(queryKeys.myReport(workPath(work)), report),
+    mutationFn: (input: ReportPersonInput) =>
+      sendNow(() =>
+        reportPerson(work, personId === undefined ? input : { ...input, about: personId }),
+      ),
+    onSuccess: (report) => queryClient.setQueryData(reportKey(work, personId), report),
   });
 }

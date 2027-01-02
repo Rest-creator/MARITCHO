@@ -24,6 +24,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationConflictError,
 )
+from app.shared_kernel.clock import utcnow
 from app.shared_kernel.enums import RoleEnum, TradeEnum
 from app.shared_kernel.ports import SuburbLookupPort
 from app.shared_kernel.unit_of_work import UnitOfWork
@@ -90,8 +91,18 @@ class GetCrewOrderUseCase:
         crew = await self._crews.get(order.crew_id) if order.crew_id is not None else None
         lead_id = crew.lead_id if crew else None
         require_crew_order_party(order, lead_id, current_user_id, current_user_role)
+        is_lead = lead_id is not None and current_user_id == lead_id
+        declined = (
+            [] if is_lead else (await self._orders.list_declined([order.id])).get(order.id, [])
+        )
+        # Turned it down once, then booked again: they are the current crew.
+        declined = [crew for crew in declined if crew.lead_id != lead_id]
         if crew is None:
-            return CrewOrderDetail(order=order, was_declined=order.declined_at is not None)
+            return CrewOrderDetail(
+                order=order,
+                was_declined=order.declined_at is not None,
+                declined_crews=declined,
+            )
         # Crews have no chat, so the two sides get each other's number once booked.
         other_id = order.buyer_id if current_user_id == crew.lead_id else crew.lead_id
         other = await self._persons.get_by_id(other_id)
@@ -100,6 +111,7 @@ class GetCrewOrderUseCase:
             crew_name=crew.name,
             contact_name=other.display_name if other else None,
             contact_phone=other.phone if other else None,
+            declined_crews=declined,
         )
 
 
@@ -133,6 +145,22 @@ class ListCrewOrdersForStaffUseCase:
 
     async def execute(self, *, limit: int, offset: int) -> Sequence[StaffCrewOrder]:
         return await self._orders.list_for_staff(limit=limit, offset=offset)
+
+
+class CloseCrewOrderByStaffUseCase:
+    """Staff end an order nobody can finish, for example because one side is
+    frozen (ADR-014). Nobody signed it off, so no commission is charged."""
+
+    def __init__(self, orders: CrewOrderRepository, uow: UnitOfWork) -> None:
+        self._orders = orders
+        self._uow = uow
+
+    async def execute(self, order_id: uuid.UUID, *, staff_id: uuid.UUID, note: str) -> None:
+        if not await self._orders.close_by_staff(
+            order_id, staff_id=staff_id, note=note, closed_at=utcnow()
+        ):
+            raise ConflictError("This crew job isn't under way any more.")
+        await self._uow.commit()
 
 
 class CancelCrewOrderUseCase:

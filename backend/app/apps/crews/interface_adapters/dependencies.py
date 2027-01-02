@@ -14,6 +14,7 @@ from app.apps.crews.domain.services import (
     AddCrewMemberUseCase,
     BookCrewOrderUseCase,
     CancelCrewOrderUseCase,
+    CloseCrewOrderByStaffUseCase,
     CompleteCrewOrderUseCase,
     CreateCrewOrderUseCase,
     CreateCrewUseCase,
@@ -256,3 +257,10 @@ def get_get_crew_order_ledger_use_case(
     ),
 ) -> GetCrewOrderLedgerUseCase:
     return GetCrewOrderLedgerUseCase(orders, crews, ledger)
+
+
+def get_close_crew_order_by_staff_use_case(
+    orders: SqlAlchemyCrewOrderRepository = Depends(get_crew_order_repository),
+    uow: SqlAlchemyUnitOfWork = Depends(get_unit_of_work),
+) -> CloseCrewOrderByStaffUseCase:
+    return CloseCrewOrderByStaffUseCase(orders, uow)

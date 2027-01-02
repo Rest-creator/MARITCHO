@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CrewOrderDetail } from "@/core/api/schemas";
+import { REPORT_REASON_LABEL } from "@/core/format/report-reasons";
 import { createQueryClient } from "@/core/query/query-client";
 import { SessionProvider } from "@/core/session/SessionProvider";
 import { ClientCrewOrderScreen } from "@/features/crews/client/ClientCrewOrderScreen";
@@ -250,5 +251,39 @@ describe("keeping a crew job fair", () => {
     await userEvent.click(send);
     expect(await screen.findByText("Maritcho has your report.")).toBeInTheDocument();
     expect(sent).toEqual([{ route: "POST /crew-orders/o1/report", body: { reason: "DIDNT_PAY" } }]);
+  });
+
+  it("lets the client report a leader who took money and turned the job down", async () => {
+    const { sent } = serve({
+      "GET /crew-orders/o1": {
+        json: {
+          ...ORDER,
+          was_declined: true,
+          declined_crews: [{ lead_id: "w9", crew_name: "Moyo Builders", lead_name: "Tendai Moyo" }],
+        },
+      },
+      "GET /crew-orders/o1/matches": { json: [] },
+      "GET /crew-orders/o1/report?about=w9": { json: null },
+      "POST /crew-orders/o1/report": { status: 201, json: { ...REPORT, reason: "TOOK_MONEY" } },
+    });
+    show(<ClientCrewOrderScreen orderId="o1" />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Report Tendai, who turned it down" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("radio", { name: REPORT_REASON_LABEL.TOOK_MONEY }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send report" }));
+    expect(await screen.findByText("Maritcho has your report.")).toBeInTheDocument();
+    expect(sent).toEqual([
+      { route: "POST /crew-orders/o1/report", body: { reason: "TOOK_MONEY", about: "w9" } },
+    ]);
+  });
+
+  it("says when Maritcho ended the job, and still takes a report", async () => {
+    serve({ "GET /crew-orders/o1": { json: { ...DONE, status: "CANCELLED" } } });
+    show(<LeadCrewOrderScreen orderId="o1" />);
+    expect(await screen.findByText(/Maritcho ended this job/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Report Thandi" })).toBeInTheDocument();
   });
 });

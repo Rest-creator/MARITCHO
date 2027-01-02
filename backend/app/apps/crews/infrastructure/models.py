@@ -65,6 +65,12 @@ class CrewOrderModel(Base):
     # The last booked crew said no; cleared when another crew is booked.
     declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     commission_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # Ended by staff before sign-off (ADR-014).
+    closed_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id")
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    staff_note: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=datetime.utcnow
     )
@@ -82,6 +88,25 @@ class CrewOrderModel(Base):
             name='check_crew_order_quote_equals_labor_plus_materials',
         ),
     )
+
+
+class CrewBookingModel(Base):
+    """Each time a crew was hired for an order. Kept when its leader declines,
+    so the leader can still be reported (ADR-016)."""
+
+    __tablename__ = "crew_bookings"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    crew_order_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("crew_orders.id"), nullable=False, index=True
+    )
+    crew_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("crews.id"), nullable=False
+    )
+    lead_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("persons.id"), nullable=False
+    )
+    booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CrewOrderLedgerEntryModel(Base):

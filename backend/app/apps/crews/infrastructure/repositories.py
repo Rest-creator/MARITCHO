@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -18,6 +18,7 @@ from app.apps.crews.domain.entities import (
     CrewOrder,
     CrewOrderLedgerEntry,
     CrewOrderStatusEnum,
+    DeclinedCrew,
     StaffCrewOrder,
 )
 from app.apps.crews.domain.repositories import (
@@ -27,6 +28,7 @@ from app.apps.crews.domain.repositories import (
     CrewRepository,
 )
 from app.apps.crews.infrastructure.models import (
+    CrewBookingModel,
     CrewMemberModel,
     CrewModel,
     CrewOrderLedgerEntryModel,
@@ -285,6 +287,8 @@ class SqlAlchemyCrewOrderRepository(CrewOrderRepository):
             .limit(limit)
             .offset(offset)
         )
+        rows = result.all()
+        declined = await self.list_declined([row[0].id for row in rows])
         return [
             StaffCrewOrder(
                 order=_crew_order_to_entity(model),
@@ -293,8 +297,9 @@ class SqlAlchemyCrewOrderRepository(CrewOrderRepository):
                 buyer_phone=buyer_phone,
                 lead_name=lead_name,
                 lead_phone=lead_phone,
+                declined_crews=declined.get(model.id, []),
             )
-            for model, crew_name, buyer_name, buyer_phone, lead_name, lead_phone in result.all()
+            for model, crew_name, buyer_name, buyer_phone, lead_name, lead_phone in rows
         ]
 
     async def save(self, order: CrewOrder) -> None:
@@ -311,6 +316,69 @@ class SqlAlchemyCrewOrderRepository(CrewOrderRepository):
         model.declined_at = order.declined_at
         model.commission_percent = order.commission_percent
         await self._db.flush()
+
+    async def add_booking(self, order: CrewOrder, lead_id: uuid.UUID, booked_at: datetime) -> None:
+        self._db.add(
+            CrewBookingModel(
+                crew_order_id=order.id,
+                crew_id=order.crew_id,
+                lead_id=lead_id,
+                booked_at=booked_at,
+            )
+        )
+        await self._db.flush()
+
+    async def decline_booking(self, order_id: uuid.UUID, declined_at: datetime) -> None:
+        await self._db.execute(
+            update(CrewBookingModel)
+            .where(
+                CrewBookingModel.crew_order_id == order_id,
+                CrewBookingModel.declined_at.is_(None),
+            )
+            .values(declined_at=declined_at)
+        )
+
+    async def list_declined(
+        self, order_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, list[DeclinedCrew]]:
+        rows = await self._db.execute(
+            select(
+                CrewBookingModel.crew_order_id,
+                CrewBookingModel.lead_id,
+                CrewModel.name,
+                PersonModel.display_name,
+                PersonModel.phone,
+            )
+            .join(CrewModel, CrewModel.id == CrewBookingModel.crew_id)
+            .join(PersonModel, PersonModel.id == CrewBookingModel.lead_id)
+            .where(
+                CrewBookingModel.crew_order_id.in_(order_ids),
+                CrewBookingModel.declined_at.is_not(None),
+            )
+            .order_by(CrewBookingModel.declined_at.desc())
+        )
+        latest: dict[uuid.UUID, dict[uuid.UUID, DeclinedCrew]] = defaultdict(dict)
+        for order_id, lead_id, crew_name, lead_name, lead_phone in rows.all():
+            latest[order_id].setdefault(
+                lead_id, DeclinedCrew(lead_id, crew_name, lead_name, lead_phone)
+            )
+        return {order_id: list(crews.values()) for order_id, crews in latest.items()}
+
+    async def close_by_staff(
+        self, order_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> bool:
+        closed_id = await self._db.scalar(
+            update(CrewOrderModel)
+            .where(CrewOrderModel.id == order_id, CrewOrderModel.status.in_(CREW_BUSY_STATUSES))
+            .values(
+                status=CrewOrderStatusEnum.CANCELLED,
+                closed_by_id=staff_id,
+                closed_at=closed_at,
+                staff_note=note,
+            )
+            .returning(CrewOrderModel.id)
+        )
+        return closed_id is not None
 
     async def is_crew_busy(self, crew_id: uuid.UUID) -> bool:
         result = await self._db.execute(

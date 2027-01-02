@@ -9,6 +9,7 @@ import { gradeLabel, jobStatusLabel } from "@/core/format/format";
 import { tradeLabel } from "@/core/format/trades";
 import { formatCount, formatFullDate, userTypeLabel } from "@/features/admin/shared/admin-format";
 import { AdminTabBar } from "@/features/admin/shared/AdminTabBar";
+import { EndWork } from "@/features/admin/shared/EndWork";
 import type { AdminUserDetail } from "@/features/admin/api/schemas";
 import { useAdminUser } from "@/features/admin/api/users";
 import { ReportsAboutCard } from "@/features/admin/users/ReportsAboutCard";
@@ -20,6 +21,8 @@ const REVIEW_LABELS = {
   VERIFIED: "Approved",
   REJECTED: "Rejected",
 } as const;
+
+const UNDER_WAY: ReadonlySet<string> = new Set(["BOOKED", "IN_PROGRESS", "DISPUTED"]);
 
 function reviewLabel(status: AdminUserDetail["id_status"]): string {
   return status === null ? "Not sent" : REVIEW_LABELS[status];
@@ -113,6 +116,9 @@ function UserDetails({ user }: { user: AdminUserDetail }) {
                     {job.created_at ? ` · posted ${formatFullDate(job.created_at)}` : ""}
                   </div>
                   <div className="meta">{hiredLabel(job)}</div>
+                  {UNDER_WAY.has(job.status) && (
+                    <EndWork path={`/ops/jobs/${encodeURIComponent(job.job_id)}`} />
+                  )}
                 </div>
                 <span className="badge">{jobStatusLabel(job.status)}</span>
               </li>

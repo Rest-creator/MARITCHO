@@ -2304,6 +2304,7 @@ paths:
         - bearerAuth: []
       parameters:
         - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+        - {in: query, name: about, required: false, schema: {type: string, format: uuid}, description: Which crew leader; the latest one if left out}
       responses:
         '200':
           description: Only whether staff are finished with it is shown, not what they decided
@@ -2330,6 +2331,7 @@ paths:
               properties:
                 reason: {$ref: '#/components/schemas/ReportReason'}
                 details: {type: string, nullable: true, description: Required for OTHER.}
+                about: {type: string, format: uuid, nullable: true, description: Which crew leader; the latest one if left out}
       responses:
         '201':
           description: Staff will see it. The reported person is not told.
@@ -2928,6 +2930,52 @@ paths:
           description: Not a staff account
         '409':
           description: Already closed
+  /ops/jobs/{job_id}/close:
+    post:
+      summary: End a job under way that can't be finished; charges no commission (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: job_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: {type: string, minLength: 3, maxLength: 500}
+      responses:
+        '204':
+          description: Ended; it is CANCELLED and the worker or crew is free
+        '403':
+          description: Not a staff account
+        '409':
+          description: Not under way
+  /ops/crew-orders/{order_id}/close:
+    post:
+      summary: End a crew order under way that can't be finished; charges no commission (OPS)
+      security:
+        - bearerAuth: []
+      parameters:
+        - {in: path, name: order_id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note: {type: string, minLength: 3, maxLength: 500}
+      responses:
+        '204':
+          description: Ended; it is CANCELLED and the worker or crew is free
+        '403':
+          description: Not a staff account
+        '409':
+          description: Not under way
 components:
   securitySchemes:
     bearerAuth:
@@ -3827,6 +3875,15 @@ components:
               nullable: true
             was_declined:
               type: boolean
+            declined_crews:
+              type: array
+              description: Crews that were booked and turned it down. Empty for the crew leader.
+              items:
+                type: object
+                properties:
+                  lead_id: {type: string, format: uuid}
+                  crew_name: {type: string, nullable: true}
+                  lead_name: {type: string, nullable: true}
     StaffCrewOrder:
       type: object
       properties:
@@ -3865,6 +3922,15 @@ components:
         lead_phone:
           type: string
           nullable: true
+        declined_crews:
+          type: array
+          items:
+            type: object
+            properties:
+              lead_id: {type: string, format: uuid}
+              crew_name: {type: string, nullable: true}
+              lead_name: {type: string, nullable: true}
+              lead_phone: {type: string}
     CrewOrder:
       type: object
       properties:

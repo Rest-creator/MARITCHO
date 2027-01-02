@@ -10,6 +10,7 @@ from sqlalchemy.orm import aliased
 from app.apps.accounts.infrastructure.models import PersonModel
 from app.apps.jobs.domain.entities import (
     JOB_BUSY_STATUSES,
+    JOB_UNDER_WAY_STATUSES,
     Dispute,
     DisputeStatusEnum,
     Job,
@@ -180,6 +181,33 @@ class SqlAlchemyJobRepository(JobRepository, WorkerAvailabilityPort):
     async def get(self, job_id: uuid.UUID) -> Job | None:
         model = await self._db.get(JobModel, job_id)
         return _job_to_entity(model) if model else None
+
+    async def close_by_staff(
+        self, job_id: uuid.UUID, *, staff_id: uuid.UUID, note: str, closed_at: datetime
+    ) -> uuid.UUID | None:
+        worker_id: uuid.UUID | None = await self._db.scalar(
+            update(JobModel)
+            .where(JobModel.id == job_id, JobModel.status.in_(JOB_UNDER_WAY_STATUSES))
+            .values(
+                status=JobStatusEnum.CANCELLED,
+                closed_by_id=staff_id,
+                closed_at=closed_at,
+                staff_note=note,
+            )
+            .returning(JobModel.worker_id)
+        )
+        if worker_id is not None:
+            await self._db.execute(
+                update(DisputeModel)
+                .where(DisputeModel.job_id == job_id, DisputeModel.status == DisputeStatusEnum.OPEN)
+                .values(
+                    status=DisputeStatusEnum.RESOLVED_RETURN_VISIT,
+                    closed_by_id=staff_id,
+                    closed_at=closed_at,
+                    staff_note=note,
+                )
+            )
+        return worker_id
 
     async def is_client_frozen(self, job: Job) -> bool:
         frozen_at = await self._db.scalar(

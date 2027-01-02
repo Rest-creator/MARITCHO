@@ -38,7 +38,8 @@ export function FreezeSheet({ user, onClose }: Props) {
         {!isFrozen && user.active_jobs > 0 && (
           <p className="banner banner--danger">
             They have {plural(user.active_jobs, "job")} under way. The other person won&apos;t be
-            told, so contact them yourself.
+            told, so contact them yourself. If a job can&apos;t be finished, end it under Latest
+            jobs or on the Crews page, so the worker can take new work.
           </p>
         )}
         <label className="field">

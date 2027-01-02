@@ -45,7 +45,10 @@ Crew hire had a backend and no screens, so nobody could use it.
    The leader's price must be higher than the deposit.
 7. **Crew actions are never queued offline.** They commit several people, so they are sent now
    or reported as not sent. Lists still open offline.
-8. Staff see every crew job, with both phone numbers, at `/admin/crews`.
+8. Staff see every crew job, with both phone numbers and any crew that turned it down, at
+   `/admin/crews`, and can end one that is stuck (ADR-014).
+9. **Every booking is remembered** (`crew_bookings`), also after the leader turns it down, so
+   they can still be reported (ADR-016). Only the client and staff see who turned it down.
 
 ## Decision: EcoCash stays hidden until it can collect
 `GET /payments/methods` lists the ways to pay that work. EcoCash appears only when it is
